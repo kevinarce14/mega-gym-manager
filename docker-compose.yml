@@ -1,0 +1,29 @@
+# PostgreSQL para desarrollo local.
+# Docker Compose lee automáticamente el archivo .env de esta carpeta.
+#   Levantar:  docker compose up -d
+#   Detener:   docker compose down        (los datos se conservan en el volumen)
+#   Borrar todo (incluidos los datos): docker compose down -v
+
+services:
+  postgres:
+    image: postgres:17-alpine           # misma versión mayor que usaremos en Neon
+    container_name: megagym-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Falta DB_NAME en .env}
+      POSTGRES_USER: ${DB_USER:?Falta DB_USER en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+      TZ: America/Argentina/Buenos_Aires
+      PGTZ: America/Argentina/Buenos_Aires
+    ports:
+      - "${DB_PORT:-5434}:5432"         # puerto_en_tu_PC:puerto_en_el_contenedor
+    volumes:
+      - megagym-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  megagym-pgdata:
