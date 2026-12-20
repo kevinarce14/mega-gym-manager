@@ -41,7 +41,8 @@ public record MemberRequest(
         @Size(max = 1000, message = "Las notas no pueden superar los 1000 caracteres")
         String notes,
 
-        boolean photoConsent,
+        // Boolean (objeto) y no boolean: es opcional. Si no viene, se toma como "no aceptó".
+        Boolean photoConsent,
 
         // Si no se envía, se usa la fecha de hoy
         @PastOrPresent(message = "La fecha de alta no puede ser futura")

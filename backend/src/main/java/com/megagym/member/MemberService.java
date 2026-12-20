@@ -68,7 +68,10 @@ public class MemberService {
         applyOptionalFields(member, request, dni);
 
         // No hace falta repository.save(): la entidad está "administrada" por JPA dentro de la
-        // transacción, y al terminar el método Hibernate detecta los cambios y hace el UPDATE solo.
+        // transacción, y Hibernate detecta los cambios y hace el UPDATE solo (dirty checking).
+        // flush() adelanta ese UPDATE a este momento, para que @UpdateTimestamp actualice
+        // updatedAt ANTES de armar la respuesta (si no, se devolvería la hora anterior).
+        repository.flush();
         return MemberResponse.from(member);
     }
 
@@ -90,7 +93,7 @@ public class MemberService {
         member.setBirthDate(request.birthDate());
         member.setEmail(emptyToNull(request.email()) == null ? null : request.email().trim().toLowerCase());
         member.setNotes(emptyToNull(request.notes()));
-        member.setPhotoConsent(request.photoConsent());
+        member.setPhotoConsent(Boolean.TRUE.equals(request.photoConsent())); // null -> false
     }
 
     /** Acepta "30.111.222" o "30 111 222" y devuelve "30111222". Vacío = sin DNI. */

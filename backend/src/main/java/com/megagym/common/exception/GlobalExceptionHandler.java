@@ -1,0 +1,128 @@
+package com.megagym.common.exception;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+/**
+ * Manejo global de errores: convierte las excepciones en respuestas HTTP con formato
+ * Problem Details (RFC 9457) y mensajes en español.
+ *
+ * Ejemplo de respuesta:
+ * { "type": "about:blank", "title": "Recurso no encontrado", "status": 404,
+ *   "detail": "No existe un socio activo con id 99.", "instance": "/api/members/99" }
+ *
+ * Extiende ResponseEntityExceptionHandler, que ya resuelve los errores propios de Spring MVC
+ * (método no permitido, JSON mal formado, etc.) con el código HTTP correcto. Acá se
+ * redefinen los más comunes para traducirlos y se agregan las excepciones de negocio.
+ */
+@RestControllerAdvice
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    // ------------------------------------------------------------ excepciones de negocio
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ProblemDetail handleNotFound(ResourceNotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, "Recurso no encontrado", ex.getMessage());
+    }
+
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ProblemDetail handleDuplicate(DuplicateResourceException ex) {
+        return problem(HttpStatus.CONFLICT, "Dato duplicado", ex.getMessage());
+    }
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ProblemDetail handleBusinessRule(BusinessRuleException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "Dato inválido", ex.getMessage());
+    }
+
+    /** Respaldo de la base: por ejemplo, dos altas simultáneas con el mismo DNI. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Violación de integridad en la base de datos", ex);
+        return problem(HttpStatus.CONFLICT, "Dato duplicado o inválido",
+                "La operación no se pudo completar porque entra en conflicto con datos existentes.");
+    }
+
+    /** Cualquier error no previsto: se registra completo en el log y al cliente se le da un mensaje genérico. */
+    @ExceptionHandler(Exception.class)
+    public ProblemDetail handleUnexpected(Exception ex) {
+        log.error("Error inesperado", ex);
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Error inesperado",
+                "Ocurrió un error inesperado. Intentá de nuevo en unos minutos.");
+    }
+
+    // ------------------------------------------------------- errores de Spring MVC traducidos
+
+    /** Falló @Valid: devuelve el mensaje de cada campo en "errors". */
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        ex.getBindingResult().getFieldErrors()
+                .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+
+        ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "Datos inválidos", "Revisá los campos marcados.");
+        body.setProperty("errors", errors);
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    /** El cuerpo no es JSON válido o tiene un valor con formato incorrecto (por ejemplo, una fecha). */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        log.warn("Cuerpo de la solicitud ilegible: {}", ex.getMostSpecificCause().getMessage());
+        return ResponseEntity.badRequest().body(problem(HttpStatus.BAD_REQUEST, "Formato inválido",
+                "El cuerpo de la solicitud no es válido. Revisá el formato de los datos (las fechas van como AAAA-MM-DD)."));
+    }
+
+    /** Un parámetro de la URL tiene un tipo incorrecto, por ejemplo /api/members/abc. */
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(
+            TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.badRequest().body(problem(HttpStatus.BAD_REQUEST, "Parámetro inválido",
+                "El valor \"" + ex.getValue() + "\" no es válido para el parámetro \"" + ex.getPropertyName() + "\"."));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleNoResourceFoundException(
+            NoResourceFoundException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem(HttpStatus.NOT_FOUND, "Ruta inexistente",
+                "La ruta /" + ex.getResourcePath() + " no existe."));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHttpRequestMethodNotSupported(
+            HttpRequestMethodNotSupportedException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).headers(headers).body(problem(
+                HttpStatus.METHOD_NOT_ALLOWED, "Método no permitido",
+                "El método " + ex.getMethod() + " no está permitido en esta ruta."));
+    }
+
+    // ----------------------------------------------------------------------- auxiliar
+
+    private static ProblemDetail problem(HttpStatus status, String title, String detail) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setTitle(title);
+        return problem;
+    }
+}
