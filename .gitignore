@@ -1,0 +1,22 @@
+# ===== Secretos =====
+# Nunca subir variables de entorno reales. Solo se versiona el ejemplo.
+.env
+.env.*
+!.env.example
+
+# ===== Dependencias y builds (por si se generan fuera de cada subproyecto) =====
+node_modules/
+dist/
+target/
+
+# ===== Sistema operativo =====
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ===== Editores =====
+.idea/
+*.swp
+
+# ===== Logs =====
+*.log
