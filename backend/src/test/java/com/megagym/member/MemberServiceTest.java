@@ -180,6 +180,6 @@ class MemberServiceTest {
         service.deactivate(1L);
 
         assertThat(member.isActive()).isFalse();
-        verify(repository, never()).delete(any()); // nunca se borra la fila
+        verify(repository, never()).delete(any(Member.class)); // nunca se borra la fila
     }
 }

@@ -105,6 +105,25 @@ class MemberControllerTest {
     }
 
     @Test
+    void listarPasaLosFiltrosAlService() {
+        when(memberService.search("martin", true)).thenReturn(java.util.List.of(
+                new MemberSummary(1L, "Martín", "Muñoz", "5491130601712", null, false, true)));
+
+        assertThat(mvc.get().uri("/api/members").param("search", "martin").param("incomplete", "true"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[0].lastName").isEqualTo("Muñoz");
+    }
+
+    @Test
+    void listarSinParametrosUsaValoresPorDefecto() {
+        when(memberService.search(null, false)).thenReturn(java.util.List.of());
+
+        assertThat(mvc.get().uri("/api/members")).hasStatusOk().bodyJson().isEqualTo("[]");
+        verify(memberService).search(null, false);
+    }
+
+    @Test
     void verSocioInexistenteDevuelve404() {
         when(memberService.get(99L)).thenThrow(new ResourceNotFoundException("No existe un socio activo con id 99."));
 

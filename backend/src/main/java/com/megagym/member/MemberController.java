@@ -1,6 +1,7 @@
 package com.megagym.member;
 
 import java.net.URI;
+import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -10,10 +11,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -46,6 +49,19 @@ public class MemberController {
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(created.id()).toUri();
         return ResponseEntity.created(location).body(created);
+    }
+
+    @GetMapping
+    @Operation(summary = "Listar y buscar socios",
+            description = "Devuelve los socios activos ordenados por apellido y nombre. La búsqueda ignora tildes "
+                    + "y mayúsculas, y acepta varias palabras en cualquier orden (\"juan perez\" o \"perez juan\").")
+    @ApiResponse(responseCode = "200", description = "Lista de socios (vacía si no hay coincidencias)")
+    public List<MemberSummary> list(
+            @Parameter(description = "Nombre, apellido o DNI (completo o parcial)", example = "martin")
+            @RequestParam(required = false) String search,
+            @Parameter(description = "true = solo socios sin DNI cargado (registro incompleto)")
+            @RequestParam(defaultValue = "false") boolean incomplete) {
+        return memberService.search(search, incomplete);
     }
 
     @GetMapping("/{id}")
