@@ -1,0 +1,245 @@
+# MEGA GYM – Sistema de gestión de socios y cuotas
+
+> Documento de contexto para el agente de IA del proyecto. Leelo completo antes de escribir código.
+> Autor: Kevin Arce · Versión 1.0 · Diciembre 2026
+
+---
+
+## 1. Contexto y rol del agente
+
+- **Desarrollador:** Kevin Arce, Técnico Universitario en Informática (UNGS). Experiencia en React, TypeScript, NestJS, Node.js, Prisma, PostgreSQL, Python, Docker y GitHub Actions.
+- **Arranca desde cero con Spring Boot.** Uno de los objetivos del proyecto es aprenderlo bien. Por eso:
+  - Explicá cada concepto nuevo de Spring cuando aparezca por primera vez (anotaciones, inyección de dependencias, JPA, Security, etc.). Cuando sirva, compará con su equivalente en NestJS, que Kevin ya conoce.
+  - Avanzá **por etapas** (sección 11). No generes todo el proyecto de una vez.
+  - Antes de cada etapa, explicá qué se va a hacer y por qué. Al terminar, indicá cómo probarlo.
+- **Entorno:** Windows 11, VS Code. Los comandos tienen que funcionar en PowerShell (o indicar la alternativa).
+- **Idioma:** código, nombres de clases, tablas y endpoints en **inglés**. Textos de la interfaz y mensajes al usuario en **español (Argentina)**.
+
+## 2. El problema
+
+MEGA GYM es un gimnasio con **más de 200 socios**. Hoy el dueño registra todo **a mano en un libro**: mes, nombre y apellido, monto y medio de pago. Las cuentas también se hacen en papel.
+
+Problemas concretos:
+- No sabe cuándo le vence la cuota a cada socio.
+- Se olvida nombres y tiene que preguntar "¿cuándo pagaste? ¿cuánto te falta?".
+- No tiene una forma fácil de avisar a los socios que deben pagar. **Quiere mandar recordatorios por WhatsApp.**
+- No sabe con facilidad cuánto recaudó en el mes.
+
+## 3. Objetivo
+
+Una **aplicación web responsive e instalable en el celular (PWA)** que use solo el dueño. Tiene que permitirle:
+1. Registrar socios y buscarlos rápido.
+2. Registrar pagos y que el sistema calcule solo los vencimientos y las deudas.
+3. Ver de un vistazo quién está al día, por vencer, vencido o con deuda.
+4. Enviar recordatorios por WhatsApp con un toque.
+5. Ver la caja del mes y reportes simples.
+
+**¿Por qué web/PWA y no app nativa?** Un solo código sirve para celular y computadora, no hace falta publicarla en Play Store ni App Store, se actualiza al instante y es más barata de mantener. Se instala en el celular como una app ("Agregar a pantalla de inicio").
+
+## 4. Alcance
+
+### Primera versión (MVP)
+- Login de un único usuario administrador (el dueño).
+- Alta, edición, baja y búsqueda de socios.
+- Registro de pagos (completos, parciales y adelantados) con cálculo automático de vencimiento y saldo.
+- Panel principal con estados de los socios.
+- Recordatorios por WhatsApp con enlace `wa.me` (el dueño toca "Enviar").
+- Configuración de precios.
+- Reportes: caja mensual, morosos, altas y bajas.
+- Diseño con la identidad de MEGA GYM.
+
+### Fuera de la primera versión (a futuro)
+- Envío **automático** de recordatorios con la API oficial de WhatsApp Business (Meta Cloud API) y tareas programadas (`@Scheduled`).
+- Registro de asistencia.
+- Varios usuarios con roles (empleados).
+- Portal para que los socios vean su vencimiento.
+- Dominio propio.
+
+## 5. Reglas de negocio
+
+### 5.1 Socios
+- **Obligatorios:** nombre, apellido, teléfono (WhatsApp).
+- **Opcionales:** DNI (número), foto de perfil, fecha de nacimiento, email, notas.
+- Se puede registrar un socio con solo los datos obligatorios y **completar el resto otro día**. Si falta el DNI, la ficha muestra un aviso de "Registro incompleto" y el panel tiene un filtro para verlos.
+- **Fecha de alta:** se guarda automáticamente (editable).
+- **Foto tipo carnet (cara del socio):** es clave para el dueño, que reconoce a la gente por la cara y no por el nombre. Se saca **en el momento con la cámara del celular** desde el formulario. Es **opcional**: si el socio no quiere, se registra igual sin foto. Se guarda una casilla `photo_consent` (el socio aceptó). En la lista de socios, en el panel y en "Registrar pago", la foto se muestra **grande y visible** junto al nombre.
+- **No se guarda foto del DNI** (ver sección 10, datos personales). Solo el número.
+- El DNI, si se carga, debe ser único.
+- **Teléfono:** se guarda normalizado en formato internacional para WhatsApp (`549` + código de área sin 0 + número sin 15). Ejemplo: `11 3060-1712` → `5491130601712`. El formulario acepta el formato local y lo convierte.
+- **Baja:** borrado lógico (`active = false`). Nunca se borran los pagos.
+
+### 5.2 Precios
+- **No hay planes.** Se paga el **mes completo**.
+- **El precio depende del medio de pago** (valores de diciembre 2026):
+  - Efectivo: **$55.000**
+  - Transferencia: **$60.000**
+  - Mercado Pago: **$60.000** (a confirmar con el dueño, ver sección 13)
+- Los precios se editan desde **Configuración** y se guarda el historial de cambios.
+- Cada cuota guarda el **monto real** del momento. Si después suben los precios, las cuotas viejas no cambian.
+- No hay descuentos, recargos ni matrícula.
+
+### 5.3 Cuotas, pagos y vencimientos
+- **Cuota:** representa un período de un mes de un socio.
+- **Pago:** un movimiento de dinero que se aplica a una cuota. Una cuota puede tener uno o varios pagos (pagos parciales).
+- **Vencimiento:** la cuota arranca el día que se paga y vence **el mismo día del mes siguiente**.
+  - Ejemplo: pagó el 15/03 → vence el 15/04.
+  - Si ese día no existe en el mes siguiente, vence el **último día del mes**. Ejemplo: pagó el 31/01 → vence el 28/02 (o el 29 en año bisiesto). Usar `LocalDate.plusMonths(1)`, que ya hace esto.
+- **Socio que paga atrasado:** la nueva cuota arranca desde **la fecha del pago**, no desde el vencimiento anterior. Dejarlo configurable y confirmarlo con el dueño (sección 13).
+- **Socio que paga antes de vencer:** la nueva cuota arranca desde **el vencimiento de la cuota actual**, para que no pierda días.
+- **Pago adelantado:** se pueden pagar N meses juntos. Se generan N cuotas consecutivas.
+- **Pago parcial:** se registra la cuota con su monto total y el pago con lo que entregó. La cuota queda en estado `PARTIAL` y el sistema muestra **el saldo pendiente**. Los pagos siguientes se aplican a esa cuota hasta completarla. La cuota parcial **igual habilita al socio** hasta su vencimiento, pero figura **con deuda**.
+- **Medio de pago:** efectivo, transferencia o Mercado Pago. El monto sugerido se completa solo según el medio y el precio vigente, y se puede editar.
+- Se puede **anular** un pago cargado por error (con motivo), no borrarlo.
+
+### 5.4 Estados del socio (se calculan, no se guardan)
+| Estado | Condición | Color |
+|---|---|---|
+| **Al día** | Tiene cuota vigente y vence en más de 3 días | Verde |
+| **Por vencer** | La cuota vigente vence en 3 días o menos | Naranja |
+| **Vencido** | La última cuota venció hace hasta 2 meses | Rojo |
+| **Inactivo** | Más de 2 meses sin cuota vigente | Gris |
+| **Con deuda** | Etiqueta extra si alguna cuota tiene saldo pendiente | Badge |
+
+Los umbrales (3 días, 2 meses) son configurables.
+
+### 5.5 Recordatorios por WhatsApp (MVP)
+- Se envían desde el **número personal del dueño**.
+- En el panel y en la ficha del socio hay un botón **"Enviar recordatorio"**. Abre `https://wa.me/<telefono>?text=<mensaje codificado>` y WhatsApp se abre con el mensaje listo. El dueño toca "Enviar".
+- **Cuándo se sugiere enviar:** 3 días antes del vencimiento, el día del vencimiento y 3 días después si no pagó. El panel tiene una sección "Recordatorios para hoy" con esos socios.
+- **Plantillas editables** desde Configuración, con variables `{nombre}`, `{fecha}`, `{gimnasio}`, `{saldo}`:
+  - Antes: *"¡Hola {nombre}! Te recordamos que tu cuota de {gimnasio} vence el {fecha}. ¡Te esperamos!"*
+  - Día del vencimiento: *"¡Hola {nombre}! Hoy vence tu cuota de {gimnasio}. ¡Te esperamos!"*
+  - Vencida: *"¡Hola {nombre}! Tu cuota de {gimnasio} venció el {fecha}. Cuando puedas, acercate a renovarla. ¡Te esperamos!"*
+  - Saldo pendiente: *"¡Hola {nombre}! Te recordamos que tenés un saldo pendiente de ${saldo} en {gimnasio}."*
+- Al tocar el botón se guarda un **registro del recordatorio** (socio, tipo, fecha). Así el panel muestra "Recordatorio enviado hoy" y no se repite.
+- El diseño tiene que permitir agregar después el **envío automático** con la Meta Cloud API, sin reescribir la lógica. Usar una interfaz `ReminderSender` con implementación `WhatsAppLinkSender` ahora y `WhatsAppCloudApiSender` a futuro.
+
+### 5.6 Reportes
+- **Caja del mes:** total cobrado, desglosado por medio de pago, con selector de mes.
+- **Morosos:** socios vencidos o con deuda, con días de atraso y monto adeudado.
+- **Altas y bajas del mes.**
+- (Opcional) Exportar a Excel o CSV.
+
+## 6. Arquitectura y tecnologías
+
+**Monorepo:**
+```
+mega-gym/
+├── backend/      → Java 21 + Spring Boot 4
+├── frontend/     → React + TypeScript + Vite (PWA)
+├── docker-compose.yml   → PostgreSQL local
+├── .github/workflows/   → CI
+└── CLAUDE.md
+```
+
+### Backend
+- **Java 21**, **Spring Boot 4.x** (4.2; Initializr ya no ofrece 3.x), **Maven**.
+- Dependencias: Spring Web, Spring Data JPA, Validation, Spring Security (JWT), PostgreSQL Driver, **Flyway** (migraciones), springdoc-openapi (**Swagger**), Lombok (opcional).
+- Arquitectura por capas: `controller` → `service` → `repository`, con DTOs. No exponer entidades JPA en la API.
+- Manejo global de errores con `@RestControllerAdvice` y respuestas claras en español.
+- Fechas con `LocalDate`. Zona horaria `America/Argentina/Buenos_Aires`.
+- Montos con `BigDecimal` (nunca `double`).
+
+### Frontend
+- **React + TypeScript + Vite**, React Router, TanStack Query para llamadas a la API, React Hook Form + Zod para formularios.
+- Estilos con **Tailwind CSS**.
+- **PWA** con `vite-plugin-pwa`: instalable en el celular, ícono con el logo de MEGA GYM.
+- **Mobile first**: pensado para usarse con una mano desde el mostrador.
+
+### Base de datos e infraestructura
+- **PostgreSQL**. Local con Docker Compose; en producción **Neon** (plan gratis). Se eligió Neon porque es PostgreSQL serverless, se apaga solo cuando no se usa y se reactiva automáticamente con la primera consulta (no hay que reactivarlo a mano). Spring Boot se conecta con la cadena de conexión JDBC que da Neon (con `sslmode=require`), por variables de entorno.
+  - Usar la **conexión con pooling** de Neon para la app y la **conexión directa** para Flyway (migraciones).
+  - Configurar HikariCP con pocas conexiones (por ejemplo `maximum-pool-size: 5`) y tolerancia al "arranque en frío" de Neon (primer request después de inactividad puede tardar unos segundos).
+- **Backend:** Render (Docker), plan gratis al principio.
+- **Frontend:** Vercel.
+- **Fotos de los socios: se guardan en la misma base de Neon**, no en un servicio externo ni en el disco del servidor (en Render se borra).
+  - Tabla separada `member_photos` con la imagen en una columna `bytea`, para no cargar la foto cada vez que se consulta un socio.
+  - Antes de subirla, el **frontend la recorta a cuadrado y la comprime** (por ejemplo 400×400 px, JPEG/WebP, ~50 KB). Con más de 200 socios son unos 10–15 MB en total, muy por debajo del límite del plan gratis.
+  - El backend valida tipo (JPEG/PNG/WebP) y tamaño máximo (por ejemplo 300 KB).
+  - Se sirven **solo a través del backend con login** (`GET /api/members/{id}/photo`), así son privadas por defecto. El frontend las cachea.
+  - Ventaja: un solo servicio, privadas sin configuración extra, y entran en el backup de `pg_dump`.
+- **Copias de seguridad:** `pg_dump` automático **una vez por semana** con GitHub Actions, guardado en un lugar privado.
+- **CI:** GitHub Actions que compile y corra los tests del backend y del frontend en cada push.
+
+## 7. Modelo de datos (inicial)
+
+- **members**: `id`, `first_name`, `last_name`, `phone`, `dni` (nullable, unique), `has_photo`, `photo_consent`, `birth_date`, `email`, `notes`, `joined_at`, `active`, `created_at`, `updated_at`.
+- **member_photos**: `member_id` (PK y FK a members), `content` (`bytea`), `content_type`, `size_bytes`, `updated_at`.
+- **fees** (cuotas): `id`, `member_id`, `period_start`, `period_end`, `amount_due`, `payment_method` (con el que se fijó el precio), `status` (`PAID` | `PARTIAL`), `created_at`.
+- **payments**: `id`, `fee_id`, `paid_at`, `amount`, `payment_method` (`CASH` | `TRANSFER` | `MERCADO_PAGO`), `voided` (boolean), `void_reason`, `created_at`.
+- **prices**: `id`, `payment_method`, `amount`, `valid_from` (historial; el vigente es el más reciente).
+- **reminder_logs**: `id`, `member_id`, `type` (`BEFORE` | `DUE` | `OVERDUE` | `BALANCE`), `sent_at`.
+- **settings**: plantillas de mensajes, nombre del gimnasio, umbrales (días "por vencer", meses para "inactivo").
+- **users**: `id`, `username`, `password_hash` (BCrypt), `role`, `active` . Un solo admin, creado al iniciar desde variables de entorno.
+
+## 8. API REST (inicial)
+
+- `POST /api/auth/login`
+- `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo`
+- `GET /api/members/{id}/fees` · `POST /api/members/{id}/fees` (nueva cuota con su primer pago; admite `months` para adelantados)
+- `POST /api/fees/{id}/payments` (pago a una cuota parcial) · `POST /api/payments/{id}/void`
+- `GET /api/dashboard` (contadores por estado + recordatorios del día)
+- `GET /api/reminders/today` · `POST /api/reminders` (registrar envío y devolver el link `wa.me`)
+- `GET /api/reports/cash?month=YYYY-MM` · `GET /api/reports/debtors` · `GET /api/reports/members-movement?month=`
+- `GET/PUT /api/settings` · `GET/POST /api/prices`
+si crees que falta alguno, cualquier sugerencia es bienvenida.
+
+Documentar todo en Swagger (`/swagger-ui.html`).
+
+## 9. Pantallas
+
+1. **Login.**
+2. **Inicio (panel):** contadores (al día, por vencer, vencidos, con deuda), lista **"Recordatorios para hoy"** con botón de WhatsApp en cada socio, y botón grande **"Registrar pago"**.
+3. **Socios:** buscador por nombre, apellido o DNI (búsqueda instantánea), filtros por estado y "registro incompleto", lista con foto, nombre, estado (color) y vencimiento.
+4. **Ficha del socio:** datos, estado, vencimiento, saldo, historial de cuotas y pagos, botones "Registrar pago", "Enviar recordatorio" y "Editar".
+5. **Nuevo/editar socio:** formulario con obligatorios arriba y opcionales en un bloque "Más datos" que se puede completar después. Subir o sacar foto con la cámara del celular.
+6. **Registrar pago:** elegir socio (buscador), medio de pago (completa el monto sugerido), cantidad de meses, monto entregado (si es menor, avisa que queda saldo) y confirmación con la nueva fecha de vencimiento.
+7. **Reportes:** caja del mes, morosos, altas y bajas.
+8. **Configuración:** precios, plantillas de WhatsApp, umbrales y cambio de contraseña.
+
+### Identidad visual
+- Nombre: **MEGA GYM**. Logo: Kevin lo agrega en `frontend/public/`.
+- Colores: **negro** (principal, fondos y barras), **naranja** (acentos, botones y destacados), **blanco** (texto sobre negro y fondos de tarjetas).
+- Los colores de estado (verde, naranja, rojo, gris) tienen que distinguirse bien del naranja de marca. Para "por vencer" usar ámbar o amarillo.
+
+## 10. Seguridad y datos personales
+
+- El sistema guarda datos personales de los socios (nombre, teléfono, DNI, foto). En Argentina rige la **Ley 25.326 de Protección de Datos Personales**:
+  - Guardar solo los datos necesarios. Por eso **no se guarda la foto del DNI**: el número alcanza para identificar al socio, y la imagen del documento es un dato innecesario y riesgoso si se filtra.
+  - Avisar al socio para qué se usan sus datos (por ejemplo, un cartel o una línea en el formulario) y obtener su consentimiento.
+  - **Fotos de los socios:** se guardan en la base (Neon) y se sirven **solo a través del backend autenticado**, nunca con URLs públicas. Comprimidas y en tamaño chico. Solo se usan para que el dueño identifique al socio: **no** usar reconocimiento facial ni compartirlas. Cuando un socio se da de baja o lo pide, se debe poder **borrar su foto**.
+  - Proteger el acceso: login obligatorio, contraseña con BCrypt, JWT con expiración, HTTPS en producción.
+- Secretos (contraseña de la base, clave JWT, credenciales de almacenamiento) **solo en variables de entorno**. Nunca en el repositorio. Incluir `.env.example`.
+- CORS restringido al dominio del frontend.
+
+## 11. Etapas de desarrollo
+
+1. **Setup:** monorepo, Spring Boot inicial (Spring Initializr), Docker Compose con PostgreSQL, Flyway, endpoint de prueba, Vite + React + Tailwind. *Explicar la estructura de un proyecto Spring Boot.*
+2. **Socios (backend):** entidad, repositorio, servicio, controlador, DTOs, validaciones, manejo de errores, Swagger. Tests del servicio. *Explicar JPA y la inyección de dependencias comparando con NestJS y Prisma.*
+3. **Cuotas y pagos (backend):** precios, cálculo de vencimientos, pagos parciales y adelantados, estados. **Tests unitarios fuertes** (JUnit 5 + Mockito) para todos los casos de fechas y saldos.
+4. **Seguridad:** Spring Security + JWT, usuario admin desde variables de entorno.
+5. **Frontend base:** login, layout mobile con la identidad de MEGA GYM, socios (lista, búsqueda, ficha, formulario).
+6. **Frontend pagos:** registrar pago, historial y estados con colores.
+7. **Panel y recordatorios:** dashboard, "Recordatorios para hoy", links de WhatsApp y registro de envíos.
+8. **Reportes y configuración.**
+9. **Fotos:** tomar la foto con la cámara del celular, recortar y comprimir en el frontend, guardar en la tabla `member_photos` de Neon y servirla por el backend autenticado.
+10. **PWA y deploy:** manifest, íconos, instalación en el celular; deploy del backend en Render, base en **Neon** y frontend en Vercel; CI con GitHub Actions; backup semanal con `pg_dump` desde Neon.
+11. **Prueba con el dueño:** cargar algunos socios reales, ajustar lo que pida.
+12. **(Futuro)** recordatorios automáticos con la API oficial de WhatsApp.
+
+## 12. Convenciones
+
+- Commits chicos y descriptivos en español (por ejemplo: `feat: alta de socios`, `fix: vencimiento a fin de mes`).
+- **Estrategia de desarrollo**: Simulación de entorno laboral profesional utilizando **GitFlow** (`develop`, `feature/*`).
+- Una rama por etapa y merge a `main` cuando funcione.
+- Cada etapa termina con: código funcionando, tests pasando e instrucciones para probarlo.
+- README con cómo levantar el proyecto en Windows.
+
+## Reglas de Desarrollo
+- **Iteraciones GitFlow**: No modificar todo el proyecto de golpe. Avanzar por módulos/features aisladas según la rama de Git activa.
+- **Idioma**: Responder y comentar en español.
+- **Commits en español**: Todos los mensajes y descripciones de commits deben redactarse en español.
+- **Gestión de Git/GitFlow manual**: No ejecutar `git push`, `git merge` ni cerrar ramas (`git flow ... finish`) por consola. La gestión de ramas, la subida al remoto y los merges los realiza el usuario manualmente con **GitKraken**. Claude solo puede hacer commits locales en la rama activa cuando se le pida.
+- Al realizar commits locales, utilizá siempre la identidad de Git configurada en el sistema (mi usuario e email) para que los commits figuren a mi nombre. No agregar líneas `Co-Authored-By` ni ninguna atribución a Claude en commits o PRs.
+
+
