@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+/*
+ * Identidad visual de MEGA GYM.
+ * Cada variable --color-* genera clases de Tailwind: bg-brand-orange, text-status-expired, etc.
+ */
+@theme {
+  /* Marca */
+  --color-brand-black: #0a0a0a;
+  --color-brand-surface: #1a1a1a;
+  --color-brand-orange: #ff6b00;
+  --color-brand-orange-dark: #e05e00;
+
+  /* Estados del socio (bien distintos del naranja de marca) */
+  --color-status-active: #16a34a;   /* Al día: verde */
+  --color-status-expiring: #facc15; /* Por vencer: amarillo/ámbar */
+  --color-status-expired: #dc2626;  /* Vencido: rojo */
+  --color-status-inactive: #6b7280; /* Inactivo: gris */
+}
+
+@layer base {
+  body {
+    @apply bg-brand-black text-white antialiased;
+  }
+}
