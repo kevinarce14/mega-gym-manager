@@ -2,7 +2,7 @@
 
 Aplicación web (PWA) para que el dueño de MEGA GYM registre socios y pagos, vea vencimientos y deudas, y mande recordatorios por WhatsApp.
 
-> 🚧 En desarrollo. Etapa actual: **1 – Setup**.
+> 🚧 En desarrollo. Etapas completas: **1 – Setup** y **2 – Socios (backend)**.
 
 ## Tecnologías
 
@@ -59,7 +59,9 @@ cd backend
 ```
 
 Queda en http://localhost:8080. Al arrancar, Flyway aplica las migraciones de `src/main/resources/db/migration`.
-Para verificarlo: http://localhost:8080/api/health
+
+- Estado de la API: http://localhost:8080/api/health
+- Documentación interactiva (Swagger): http://localhost:8080/swagger-ui.html
 
 ### 4. Frontend (en otra terminal)
 
@@ -75,7 +77,7 @@ Queda en http://localhost:5173. En desarrollo, Vite reenvía las llamadas a `/ap
 
 ```powershell
 cd backend
-.\mvnw.cmd test        # requiere la base levantada (docker compose up -d)
+.\mvnw.cmd test        # requiere Docker Desktop abierto: Testcontainers levanta un PostgreSQL descartable
 
 cd ..\frontend
 npm run lint
