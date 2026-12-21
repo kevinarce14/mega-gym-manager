@@ -16,6 +16,11 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.context.annotation.Import;
 
 import com.megagym.TestcontainersConfiguration;
+import com.megagym.fee.BillingProperties;
+import com.megagym.fee.BillingRules;
+import com.megagym.fee.FeeRepository;
+import com.megagym.fee.LateFeeStart;
+import com.megagym.fee.MemberBillingService;
 
 /**
  * Búsqueda de socios contra PostgreSQL real: depende de unaccent(), que un mock no puede simular.
@@ -28,11 +33,16 @@ class MemberSearchTest {
     @Autowired
     private MemberRepository repository;
 
+    @Autowired
+    private FeeRepository feeRepository;
+
     private MemberService service;
 
     @BeforeEach
     void setUp() {
-        service = new MemberService(repository, Clock.systemDefaultZone());
+        Clock clock = Clock.systemDefaultZone();
+        BillingRules rules = new BillingRules(new BillingProperties(LateFeeStart.PAYMENT_DATE, 3, 2));
+        service = new MemberService(repository, new MemberBillingService(feeRepository, rules, clock), clock);
 
         save("Martín", "Muñoz", "30111222");
         save("Juan Carlos", "Pérez", "28999888");
@@ -51,7 +61,7 @@ class MemberSearchTest {
     }
 
     private List<String> fullNames(String search, boolean incomplete) {
-        return service.search(search, incomplete).stream()
+        return service.search(new MemberFilter(search, incomplete, null, false)).stream()
                 .map(m -> m.firstName() + " " + m.lastName())
                 .toList();
     }

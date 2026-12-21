@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -21,6 +22,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import com.megagym.common.exception.BusinessRuleException;
 import com.megagym.common.exception.DuplicateResourceException;
 import com.megagym.common.exception.ResourceNotFoundException;
+import com.megagym.fee.MemberBilling;
+import com.megagym.fee.MemberStatus;
 
 /**
  * Test de la capa web: levanta el controller y el GlobalExceptionHandler (sin base de datos).
@@ -35,13 +38,16 @@ class MemberControllerTest {
     @MockitoBean
     private MemberService memberService;
 
+    private static final MemberBilling UP_TO_DATE = new MemberBilling(
+            MemberStatus.UP_TO_DATE, "Al día", LocalDate.of(2027, 1, 20), BigDecimal.ZERO);
+
     private static final String VALID_BODY = """
             { "firstName": "Juan", "lastName": "Pérez", "phone": "11 3060-1712" }
             """;
 
     private static MemberResponse response(long id) {
         return new MemberResponse(id, "Juan", "Pérez", "5491130601712", null, null, null, null,
-                false, false, LocalDate.of(2026, 12, 20), true, true, Instant.now(), Instant.now());
+                false, false, LocalDate.of(2026, 12, 20), true, true, UP_TO_DATE, Instant.now(), Instant.now());
     }
 
     @Test
@@ -106,8 +112,8 @@ class MemberControllerTest {
 
     @Test
     void listarPasaLosFiltrosAlService() {
-        when(memberService.search("martin", true)).thenReturn(java.util.List.of(
-                new MemberSummary(1L, "Martín", "Muñoz", "5491130601712", null, false, true)));
+        when(memberService.search(new MemberFilter("martin", true, null, false))).thenReturn(java.util.List.of(
+                new MemberSummary(1L, "Martín", "Muñoz", "5491130601712", null, false, true, UP_TO_DATE)));
 
         assertThat(mvc.get().uri("/api/members").param("search", "martin").param("incomplete", "true"))
                 .hasStatusOk()
@@ -117,10 +123,28 @@ class MemberControllerTest {
 
     @Test
     void listarSinParametrosUsaValoresPorDefecto() {
-        when(memberService.search(null, false)).thenReturn(java.util.List.of());
+        when(memberService.search(new MemberFilter(null, false, null, false))).thenReturn(java.util.List.of());
 
         assertThat(mvc.get().uri("/api/members")).hasStatusOk().bodyJson().isEqualTo("[]");
-        verify(memberService).search(null, false);
+        verify(memberService).search(new MemberFilter(null, false, null, false));
+    }
+
+    @Test
+    void filtraPorEstadoYDeuda() {
+        when(memberService.search(new MemberFilter(null, false, MemberStatus.OVERDUE, true))).thenReturn(java.util.List.of(
+                new MemberSummary(1L, "Martín", "Muñoz", "5491130601712", null, false, true, new MemberBilling(
+                        MemberStatus.OVERDUE, "Vencido", LocalDate.of(2026, 12, 1), new BigDecimal("35000.00")))));
+
+        var result = mvc.get().uri("/api/members").param("status", "OVERDUE").param("withDebt", "true").exchange();
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$[0].billing.statusLabel").isEqualTo("Vencido");
+        assertThat(result).bodyJson().extractingPath("$[0].billing.balance").isEqualTo(35000.00);
+    }
+
+    @Test
+    void unEstadoInexistenteDevuelve400() {
+        assertThat(mvc.get().uri("/api/members").param("status", "MOROSO")).hasStatus(400);
     }
 
     @Test

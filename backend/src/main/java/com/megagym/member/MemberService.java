@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -14,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.megagym.common.exception.BusinessRuleException;
 import com.megagym.common.exception.DuplicateResourceException;
 import com.megagym.common.exception.ResourceNotFoundException;
+import com.megagym.fee.MemberBilling;
+import com.megagym.fee.MemberBillingService;
 
 /**
  * Lógica de negocio de socios (sección 5.1 de CLAUDE.md).
@@ -28,10 +31,12 @@ public class MemberService {
     private static final Locale SPANISH = Locale.forLanguageTag("es-AR");
 
     private final MemberRepository repository;
+    private final MemberBillingService billingService;
     private final Clock clock;
 
-    public MemberService(MemberRepository repository, Clock clock) {
+    public MemberService(MemberRepository repository, MemberBillingService billingService, Clock clock) {
         this.repository = repository;
+        this.billingService = billingService;
         this.clock = clock;
     }
 
@@ -50,21 +55,16 @@ public class MemberService {
                 joinedAt);
         applyOptionalFields(member, request, dni);
 
-        return MemberResponse.from(repository.save(member));
+        return toResponse(repository.save(member));
     }
 
-    /**
-     * Lista los socios activos ordenados por apellido y nombre.
-     *
-     * @param search     texto libre (nombre, apellido o DNI); vacío = sin filtro
-     * @param incomplete true = solo los que no tienen DNI cargado
-     */
-    public List<MemberSummary> search(String search, boolean incomplete) {
+    /** Lista los socios activos que cumplen los filtros, ordenados por apellido y nombre. */
+    public List<MemberSummary> search(MemberFilter filter) {
         Specification<Member> spec = MemberSpecifications.isActive();
-        if (search != null && !search.isBlank()) {
-            spec = spec.and(MemberSpecifications.matchesSearch(search));
+        if (filter.search() != null && !filter.search().isBlank()) {
+            spec = spec.and(MemberSpecifications.matchesSearch(filter.search()));
         }
-        if (incomplete) {
+        if (filter.incomplete()) {
             spec = spec.and(MemberSpecifications.isIncomplete());
         }
         // Se ordena en Java y no con ORDER BY: el orden de PostgreSQL depende de la "collation" de la
@@ -76,14 +76,20 @@ public class MemberService {
                 .comparing(MemberSummary::lastName, spanish)
                 .thenComparing(MemberSummary::firstName, spanish);
 
-        return repository.findAll(spec).stream()
-                .map(MemberSummary::from)
+        List<Member> members = repository.findAll(spec);
+        Map<Long, MemberBilling> billings = billingService.of(members);
+
+        // El estado y la deuda no están en la tabla de socios: se calculan y se filtran acá.
+        return members.stream()
+                .map(member -> MemberSummary.from(member, billings.get(member.getId())))
+                .filter(member -> filter.status() == null || member.billing().status() == filter.status())
+                .filter(member -> !filter.withDebt() || member.billing().hasDebt())
                 .sorted(byName)
                 .toList();
     }
 
     public MemberResponse get(Long id) {
-        return MemberResponse.from(findActive(id));
+        return toResponse(findActive(id));
     }
 
     @Transactional
@@ -108,7 +114,7 @@ public class MemberService {
         // flush() adelanta ese UPDATE a este momento, para que @UpdateTimestamp actualice
         // updatedAt ANTES de armar la respuesta (si no, se devolvería la hora anterior).
         repository.flush();
-        return MemberResponse.from(member);
+        return toResponse(member);
     }
 
     /** Baja lógica: el socio deja de aparecer, pero sus cuotas y pagos se conservan. */
@@ -118,6 +124,10 @@ public class MemberService {
     }
 
     // ----------------------------------------------------------------- auxiliares
+
+    private MemberResponse toResponse(Member member) {
+        return MemberResponse.from(member, billingService.of(member));
+    }
 
     private Member findActive(Long id) {
         return repository.findByIdAndActiveTrue(id)
