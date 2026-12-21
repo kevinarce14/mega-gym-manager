@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import com.megagym.fee.MemberStatus;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -54,14 +56,19 @@ public class MemberController {
     @GetMapping
     @Operation(summary = "Listar y buscar socios",
             description = "Devuelve los socios activos ordenados por apellido y nombre. La búsqueda ignora tildes "
-                    + "y mayúsculas, y acepta varias palabras en cualquier orden (\"juan perez\" o \"perez juan\").")
+                    + "y mayúsculas, y acepta varias palabras en cualquier orden (\"juan perez\" o \"perez juan\"). "
+                    + "Cada socio trae su estado, vencimiento y saldo. Los filtros se combinan entre sí.")
     @ApiResponse(responseCode = "200", description = "Lista de socios (vacía si no hay coincidencias)")
     public List<MemberSummary> list(
             @Parameter(description = "Nombre, apellido o DNI (completo o parcial)", example = "martin")
             @RequestParam(required = false) String search,
             @Parameter(description = "true = solo socios sin DNI cargado (registro incompleto)")
-            @RequestParam(defaultValue = "false") boolean incomplete) {
-        return memberService.search(search, incomplete);
+            @RequestParam(defaultValue = "false") boolean incomplete,
+            @Parameter(description = "UP_TO_DATE = al día, DUE_SOON = por vencer, OVERDUE = vencido, INACTIVE = inactivo")
+            @RequestParam(required = false) MemberStatus status,
+            @Parameter(description = "true = solo socios con saldo pendiente")
+            @RequestParam(defaultValue = "false") boolean withDebt) {
+        return memberService.search(new MemberFilter(search, incomplete, status, withDebt));
     }
 
     @GetMapping("/{id}")

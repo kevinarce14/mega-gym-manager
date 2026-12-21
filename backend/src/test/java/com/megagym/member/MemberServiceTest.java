@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.megagym.common.exception.BusinessRuleException;
 import com.megagym.common.exception.DuplicateResourceException;
 import com.megagym.common.exception.ResourceNotFoundException;
+import com.megagym.fee.MemberBillingService;
 
 /**
  * Test unitario del service: sin Spring y sin base de datos.
@@ -37,13 +38,16 @@ class MemberServiceTest {
     @Mock
     private MemberRepository repository;
 
+    @Mock
+    private MemberBillingService billingService;
+
     private MemberService service;
 
     @BeforeEach
     void setUp() {
         Clock fixedClock = Clock.fixed(ZonedDateTime.of(TODAY.atTime(10, 0), ZONE).toInstant(), ZONE);
         // Inyección por constructor "a mano": así de simple es testear sin Spring.
-        service = new MemberService(repository, fixedClock);
+        service = new MemberService(repository, billingService, fixedClock);
     }
 
     private static MemberRequest request(String phone, String dni) {
