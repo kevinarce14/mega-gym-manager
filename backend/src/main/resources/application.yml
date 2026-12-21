@@ -37,3 +37,10 @@ spring:
 
 server:
   port: 8080
+
+# Reglas propias de la aplicación (se leen en BillingProperties).
+megagym:
+  billing:
+    late-fee-start: payment-date   # o previous-due-date. A confirmar con el dueño.
+    due-soon-days: 3               # "por vencer" si faltan 3 días o menos
+    inactive-after-months: 2       # "inactivo" si venció hace más de 2 meses
