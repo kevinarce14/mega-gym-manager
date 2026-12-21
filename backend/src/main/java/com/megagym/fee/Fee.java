@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.hibernate.annotations.CreationTimestamp;
 
+import com.megagym.common.Money;
 import com.megagym.common.exception.BusinessRuleException;
 import com.megagym.member.Member;
 import com.megagym.price.PaymentMethod;
@@ -102,7 +103,7 @@ public class Fee {
         }
         if (amount.compareTo(balance()) > 0) {
             throw new BusinessRuleException(
-                    "El pago supera el saldo pendiente de la cuota ($" + balance().toPlainString() + ").");
+                    "El pago supera el saldo pendiente de la cuota (" + Money.format(balance()) + ").");
         }
         Payment payment = new Payment(this, amount, method, paidAt);
         payments.add(payment);

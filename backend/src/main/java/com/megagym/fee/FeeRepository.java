@@ -5,6 +5,10 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+
+import jakarta.persistence.LockModeType;
 
 public interface FeeRepository extends JpaRepository<Fee, Long> {
 
@@ -17,4 +21,17 @@ public interface FeeRepository extends JpaRepository<Fee, Long> {
 
     /** Cuota con el vencimiento más lejano, sin contar las del estado indicado (se usa con VOIDED). */
     Optional<Fee> findFirstByMemberIdAndStatusNotOrderByPeriodEndDesc(Long memberId, FeeStatus excluded);
+
+    /**
+     * Trae la cuota y la bloquea (SELECT ... FOR UPDATE) hasta que termine la transacción.
+     * Si llegan dos pagos a la vez, el segundo espera al primero y ve el saldo ya actualizado.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select f from Fee f where f.id = :id")
+    Optional<Fee> findByIdForUpdate(Long id);
+
+    /** Igual que la anterior, pero busca la cuota a la que pertenece un pago. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select f from Fee f where f.id = (select p.fee.id from Payment p where p.id = :paymentId)")
+    Optional<Fee> findByPaymentIdForUpdate(Long paymentId);
 }

@@ -57,7 +57,7 @@ class FeeTest {
 
         assertThatThrownBy(() -> pay("35000.01"))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessageContaining("35000.00");
+                .hasMessageContaining("$35.000)");
         assertFee(FeeStatus.PARTIAL, "35000");
     }
 
