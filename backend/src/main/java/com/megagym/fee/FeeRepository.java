@@ -1,5 +1,6 @@
 package com.megagym.fee;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +22,22 @@ public interface FeeRepository extends JpaRepository<Fee, Long> {
 
     /** Cuota con el vencimiento más lejano, sin contar las del estado indicado (se usa con VOIDED). */
     Optional<Fee> findFirstByMemberIdAndStatusNotOrderByPeriodEndDesc(Long memberId, FeeStatus excluded);
+
+    /**
+     * Último vencimiento de cada socio, sin contar cuotas anuladas. Los que nunca pagaron no aparecen.
+     * "select new" arma un record por fila en lugar de traer las cuotas enteras.
+     */
+    @Query("""
+            select new com.megagym.fee.LastDueDate(f.member.id, max(f.periodEnd))
+            from Fee f
+            where f.member.id in :memberIds and f.status <> com.megagym.fee.FeeStatus.VOIDED
+            group by f.member.id
+            """)
+    List<LastDueDate> findLastDueDates(Collection<Long> memberIds);
+
+    /** Cuotas en un estado, con sus pagos (para calcular saldos). */
+    @EntityGraph(attributePaths = "payments")
+    List<Fee> findByStatusAndMemberIdIn(FeeStatus status, Collection<Long> memberIds);
 
     /**
      * Trae la cuota y la bloquea (SELECT ... FOR UPDATE) hasta que termine la transacción.
