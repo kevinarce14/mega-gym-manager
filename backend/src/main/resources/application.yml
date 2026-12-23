@@ -52,3 +52,7 @@ megagym:
       username: ${ADMIN_USERNAME:}
       password: ${ADMIN_PASSWORD:}
       reset-password: ${ADMIN_RESET_PASSWORD:false}
+    # Sesiones con JWT (se lee en JwtProperties). Sin JWT_SECRET la app no arranca.
+    jwt:
+      secret: ${JWT_SECRET:}
+      ttl: ${JWT_TTL:15h}            # cuánto dura una sesión: 15h, 30m, 7d...

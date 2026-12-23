@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.context.annotation.Import;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -33,6 +34,7 @@ import com.megagym.fee.MemberStatus;
  */
 @WebMvcTest(MemberController.class)
 @Import(SecurityConfig.class) // @WebMvcTest no carga las @Configuration: sin esto aplica la seguridad por defecto de Spring Boot
+@WithMockUser // las requests llegan como un usuario logueado (sin pasar por el JWT)
 class MemberControllerTest {
 
     @Autowired

@@ -15,6 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.context.annotation.Import;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -31,6 +32,7 @@ import com.megagym.price.PaymentMethod;
 /** Capa web de cuotas y pagos: rutas, códigos HTTP y validaciones, con el service simulado. */
 @WebMvcTest(FeeController.class)
 @Import(SecurityConfig.class) // @WebMvcTest no carga las @Configuration: sin esto aplica la seguridad por defecto de Spring Boot
+@WithMockUser // las requests llegan como un usuario logueado (sin pasar por el JWT)
 class FeeControllerTest {
 
     @Autowired

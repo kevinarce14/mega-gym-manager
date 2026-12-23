@@ -13,6 +13,10 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -53,6 +57,38 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BusinessRuleException.class)
     public ProblemDetail handleBusinessRule(BusinessRuleException ex) {
         return problem(HttpStatus.BAD_REQUEST, "Dato inválido", ex.getMessage());
+    }
+
+    // ------------------------------------------------------------------- seguridad (401 / 403)
+    // Llegan desde el login (AuthService) o desde los filtros de Spring Security, a través de
+    // ProblemDetailSecurityHandler. Gana el @ExceptionHandler de la clase más específica.
+
+    /** Token vencido, mal formado o con firma inválida. */
+    @ExceptionHandler(InvalidBearerTokenException.class)
+    public ProblemDetail handleInvalidToken(InvalidBearerTokenException ex) {
+        return problem(HttpStatus.UNAUTHORIZED, "Sesión vencida",
+                "Tu sesión venció o no es válida. Iniciá sesión de nuevo.");
+    }
+
+    /** Request sin token a una ruta protegida. */
+    @ExceptionHandler(InsufficientAuthenticationException.class)
+    public ProblemDetail handleMissingToken(InsufficientAuthenticationException ex) {
+        return problem(HttpStatus.UNAUTHORIZED, "Sesión requerida",
+                "Tenés que iniciar sesión para usar esta función.");
+    }
+
+    /**
+     * Login fallido. Mismo mensaje si el usuario no existe, si la contraseña está mal o si está
+     * deshabilitado: así no se puede averiguar qué usuarios existen.
+     */
+    @ExceptionHandler(AuthenticationException.class)
+    public ProblemDetail handleAuthentication(AuthenticationException ex) {
+        return problem(HttpStatus.UNAUTHORIZED, "No se pudo iniciar sesión", "Usuario o contraseña incorrectos.");
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(AccessDeniedException ex) {
+        return problem(HttpStatus.FORBIDDEN, "Acceso denegado", "No tenés permiso para realizar esta acción.");
     }
 
     /** Respaldo de la base: por ejemplo, dos altas simultáneas con el mismo DNI. */

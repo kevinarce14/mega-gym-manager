@@ -1,12 +1,25 @@
 package com.megagym.security;
 
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
  * Configuración de Spring Security.
@@ -15,21 +28,50 @@ import org.springframework.security.web.SecurityFilterChain;
  * llegar a cualquier controller, parecido a los middlewares/guards de NestJS. Cada request pasa por
  * los filtros en orden: CORS, CSRF, autenticación, autorización, etc. Este archivo define qué
  * filtros se activan y qué rutas requieren estar logueado.
+ *
+ * Esquema de la API:
+ * 1. POST /api/auth/login con usuario y contraseña -> devuelve un JWT.
+ * 2. El frontend manda ese JWT en cada request: header "Authorization: Bearer <token>".
+ * 3. El filtro del Resource Server valida firma, emisor y vencimiento, y deja pasar (o responde 401).
+ *
+ * @EnableConfigurationProperties registra JwtProperties junto con esta clase. Así, los tests que
+ * importan solo SecurityConfig (los @WebMvcTest) también tienen la configuración del JWT.
  */
 @Configuration
+@EnableConfigurationProperties(JwtProperties.class)
 public class SecurityConfig {
 
-    /**
-     * TEMPORAL (paso 1 de la Etapa 4): deja pasar todas las requests, como hasta ahora.
-     * En el paso 2 se cierra la API: todo requiere un JWT válido salvo el login, el health y Swagger.
-     */
+    /** Rutas que se usan sin iniciar sesión. Todo lo demás requiere un JWT válido. */
+    private static final String[] PUBLIC_DOCS = { "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**" };
+
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
+        var errorHandler = new ProblemDetailSecurityHandler(exceptionResolver);
+
         http
-                // CSRF protege a las apps que usan cookies de sesión. Esta API va a usar un token en el
-                // header Authorization (que el navegador no manda solo), así que no aplica.
+                // CSRF protege a las apps que usan cookies de sesión. Esta API usa un token en el header
+                // Authorization (que el navegador no manda solo), así que no aplica.
                 .csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+                // STATELESS: el servidor no guarda sesiones (ni cookie JSESSIONID). Cada request se
+                // autentica sola con su token. Ideal para Render, que reinicia la app seguido.
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // Las reglas se evalúan en orden: gana la primera que coincide.
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+                        .requestMatchers(PUBLIC_DOCS).permitAll()
+                        // /error: adonde Spring redirige internamente los errores; si no fuera público,
+                        // un error cualquiera terminaría convertido en un 401.
+                        .requestMatchers("/error").permitAll()
+                        .anyRequest().authenticated())
+                // Activa el filtro que lee "Authorization: Bearer ..." y valida el JWT con el JwtDecoder.
+                .oauth2ResourceServer(resourceServer -> resourceServer
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                        .authenticationEntryPoint(errorHandler))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(errorHandler)
+                        .accessDeniedHandler(errorHandler));
         return http.build();
     }
 
@@ -43,5 +85,41 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    /** Firma los tokens en el login (lo usa JwtTokenService). */
+    @Bean
+    public JwtEncoder jwtEncoder(JwtProperties properties) {
+        return NimbusJwtEncoder.withSecretKey(properties.secretKey()).algorithm(MacAlgorithm.HS256).build();
+    }
+
+    /**
+     * Verifica los tokens que llegan en cada request. Al definir este bean, Spring Boot no intenta
+     * configurar un servidor de identidad externo (Google, Auth0, etc.): los tokens los emitimos nosotros.
+     *
+     * Valida la firma (con la misma clave), que el emisor sea "mega-gym" y el vencimiento
+     * (con 60 segundos de tolerancia por diferencias de reloj).
+     */
+    @Bean
+    public JwtDecoder jwtDecoder(JwtProperties properties) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(properties.secretKey())
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(JwtTokenService.ISSUER));
+        return decoder;
+    }
+
+    /**
+     * Convierte el claim "roles": ["ADMIN"] del token en la authority ROLE_ADMIN de Spring Security.
+     * Sin esto, Spring buscaría los permisos en el claim "scope", que es el estándar de OAuth2.
+     */
+    private static JwtAuthenticationConverter jwtAuthenticationConverter() {
+        var authorities = new JwtGrantedAuthoritiesConverter();
+        authorities.setAuthoritiesClaimName(JwtTokenService.ROLES_CLAIM);
+        authorities.setAuthorityPrefix("ROLE_");
+
+        var converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(authorities);
+        return converter;
     }
 }
