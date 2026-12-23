@@ -61,6 +61,20 @@ class AuthApiTest {
     @Test
     void elHealthYSwaggerSonPublicos() {
         assertThat(mvc.get().uri("/api/health").exchange()).hasStatusOk();
-        assertThat(mvc.get().uri("/v3/api-docs").exchange()).hasStatusOk();
+
+        var docs = mvc.get().uri("/v3/api-docs").exchange();
+        assertThat(docs).hasStatusOk();
+        assertThat(docs).bodyJson().extractingPath("$.components.securitySchemes.bearerAuth.scheme").isEqualTo("bearer");
+    }
+
+    @Test
+    void despuesDeCincoFallosElUsuarioQuedaBloqueado() {
+        // Otro usuario para no bloquear al admin que usan los demás tests de esta clase.
+        for (int i = 0; i < 5; i++) {
+            assertThat(login("intruso", "clave-" + i)).hasStatus(401);
+        }
+
+        assertThat(login("intruso", "clave-5")).hasStatus(429).containsHeader(HttpHeaders.RETRY_AFTER);
+        assertThat(login("admin", "clave-de-test")).hasStatusOk();
     }
 }

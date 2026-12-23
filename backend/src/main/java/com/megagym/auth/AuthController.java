@@ -2,16 +2,20 @@ package com.megagym.auth;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
@@ -33,6 +37,8 @@ public class AuthController {
     @ApiResponse(responseCode = "200", description = "Sesión iniciada")
     @ApiResponse(responseCode = "400", description = "Faltan el usuario o la contraseña")
     @ApiResponse(responseCode = "401", description = "Usuario o contraseña incorrectos")
+    @ApiResponse(responseCode = "429", description = "Usuario bloqueado por demasiados intentos fallidos")
+    @SecurityRequirements // sin candado en Swagger: es público
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }
@@ -53,5 +59,15 @@ public class AuthController {
                 .map(authority -> authority.substring("ROLE_".length()))
                 .toList();
         return new CurrentUserResponse(authentication.getName(), roles);
+    }
+
+    @PutMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Cambiar la contraseña",
+            description = "Cambia la contraseña del usuario de la sesión. Pide la actual para confirmar.")
+    @ApiResponse(responseCode = "204", description = "Contraseña cambiada")
+    @ApiResponse(responseCode = "400", description = "La contraseña actual no es correcta, o la nueva no es válida")
+    public void changePassword(Authentication authentication, @Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(authentication.getName(), request);
     }
 }

@@ -56,3 +56,16 @@ megagym:
     jwt:
       secret: ${JWT_SECRET:}
       ttl: ${JWT_TTL:15h}            # cuánto dura una sesión: 15h, 30m, 7d...
+    # Dominios del frontend que pueden llamar a la API (se lee en CorsProperties). Separados por comas.
+    # Por defecto, el servidor de desarrollo de Vite. En producción: el dominio de Vercel.
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    # Límite de intentos de login (se lee en LoginAttemptProperties).
+    login-attempts:
+      max-failures: 5                # intentos fallidos seguidos antes de bloquear
+      lock-duration: 15m             # cuánto dura el bloqueo
+
+# Swagger UI: recuerda el token cargado en "Authorize" aunque se recargue la página.
+springdoc:
+  swagger-ui:
+    persist-authorization: true

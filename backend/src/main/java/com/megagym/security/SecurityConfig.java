@@ -1,10 +1,15 @@
 package com.megagym.security;
 
+import java.time.Duration;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -19,6 +24,9 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
@@ -34,11 +42,11 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * 2. El frontend manda ese JWT en cada request: header "Authorization: Bearer <token>".
  * 3. El filtro del Resource Server valida firma, emisor y vencimiento, y deja pasar (o responde 401).
  *
- * @EnableConfigurationProperties registra JwtProperties junto con esta clase. Así, los tests que
+ * @EnableConfigurationProperties registra JwtProperties y CorsProperties junto con esta clase. Así, los tests que
  * importan solo SecurityConfig (los @WebMvcTest) también tienen la configuración del JWT.
  */
 @Configuration
-@EnableConfigurationProperties(JwtProperties.class)
+@EnableConfigurationProperties({ JwtProperties.class, CorsProperties.class })
 public class SecurityConfig {
 
     /** Rutas que se usan sin iniciar sesión. Todo lo demás requiere un JWT válido. */
@@ -50,6 +58,9 @@ public class SecurityConfig {
         var errorHandler = new ProblemDetailSecurityHandler(exceptionResolver);
 
         http
+                // Activa el filtro de CORS con el bean corsConfigurationSource() de más abajo.
+                // Va primero: las "preflight" (OPTIONS) del navegador no traen token y no deben dar 401.
+                .cors(Customizer.withDefaults())
                 // CSRF protege a las apps que usan cookies de sesión. Esta API usa un token en el header
                 // Authorization (que el navegador no manda solo), así que no aplica.
                 .csrf(AbstractHttpConfigurer::disable)
@@ -107,6 +118,35 @@ public class SecurityConfig {
                 .build();
         decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(JwtTokenService.ISSUER));
         return decoder;
+    }
+
+    /**
+     * CORS: qué páginas web pueden llamar a la API desde el navegador.
+     *
+     * El navegador bloquea por defecto que una página (https://megagym.vercel.app) lea respuestas de
+     * otro dominio (https://megagym-api.onrender.com). Antes de un POST o PUT manda una consulta
+     * "preflight" (OPTIONS) preguntando si está permitido; esta configuración le responde que sí, solo
+     * para los orígenes de CORS_ALLOWED_ORIGINS. Es el equivalente a app.enableCors({ origin }) de NestJS.
+     *
+     * CORS no reemplaza al login: lo controla el navegador, y una herramienta como curl lo ignora.
+     * Lo que evita es que una página ajena use la API desde el navegador de alguien.
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource(CorsProperties properties) {
+        var config = new CorsConfiguration();
+        config.setAllowedOrigins(properties.allowedOrigins());
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
+        // Headers de la respuesta que el frontend puede leer (además de los básicos).
+        config.setExposedHeaders(List.of(HttpHeaders.LOCATION, HttpHeaders.RETRY_AFTER));
+        // Sin cookies: el token va en un header, así que no hace falta permitir credenciales.
+        config.setAllowCredentials(false);
+        // El navegador recuerda la respuesta del preflight durante una hora.
+        config.setMaxAge(Duration.ofHours(1));
+
+        var source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", config);
+        return source;
     }
 
     /**

@@ -113,6 +113,34 @@ class SecurityConfigTest {
         assertThat(getPrices("esto-no-es-un-jwt")).hasStatus(401);
     }
 
+    // ------------------------------------------------------------------------------- CORS
+
+    /** La consulta "preflight" que manda el navegador antes de un POST desde otro dominio. */
+    private MvcTestResult preflight(String origin) {
+        return mvc.options().uri("/api/prices")
+                .header(HttpHeaders.ORIGIN, origin)
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization,content-type")
+                .exchange();
+    }
+
+    @Test
+    void elPreflightDelFrontendSePermiteSinToken() {
+        var result = preflight("http://localhost:5173");
+
+        assertThat(result).hasStatusOk()
+                .hasHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:5173");
+        assertThat(result.getResponse().getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS))
+                .containsIgnoringCase("authorization");
+    }
+
+    @Test
+    void elPreflightDeOtroDominioSeRechaza() {
+        var result = preflight("https://sitio-ajeno.com");
+
+        assertThat(result).hasStatus(403).doesNotContainHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN);
+    }
+
     @Test
     void laClaveSaleDeLaConfiguracionDeTest() {
         assertThat(properties.ttl()).isEqualTo(Duration.ofHours(15));

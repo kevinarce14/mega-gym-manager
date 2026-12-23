@@ -25,6 +25,8 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import com.megagym.auth.TooManyLoginAttemptsException;
+
 /**
  * Manejo global de errores: convierte las excepciones en respuestas HTTP con formato
  * Problem Details (RFC 9457) y mensajes en español.
@@ -84,6 +86,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     public ProblemDetail handleAuthentication(AuthenticationException ex) {
         return problem(HttpStatus.UNAUTHORIZED, "No se pudo iniciar sesión", "Usuario o contraseña incorrectos.");
+    }
+
+    /** 429 Too Many Requests, con el header Retry-After (segundos que faltan) que define el estándar HTTP. */
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    public ResponseEntity<ProblemDetail> handleTooManyLoginAttempts(TooManyLoginAttemptsException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfter().toSeconds()))
+                .body(problem(HttpStatus.TOO_MANY_REQUESTS, "Usuario bloqueado", ex.getMessage()));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
