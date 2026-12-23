@@ -13,12 +13,15 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.context.annotation.Import;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import com.megagym.security.SecurityConfig;
 import com.megagym.common.exception.BusinessRuleException;
 import com.megagym.common.exception.DuplicateResourceException;
 import com.megagym.common.exception.ResourceNotFoundException;
@@ -30,6 +33,8 @@ import com.megagym.fee.MemberStatus;
  * Verifica rutas, códigos HTTP, validaciones y el formato de los errores.
  */
 @WebMvcTest(MemberController.class)
+@Import(SecurityConfig.class) // @WebMvcTest no carga las @Configuration: sin esto aplica la seguridad por defecto de Spring Boot
+@WithMockUser // las requests llegan como un usuario logueado (sin pasar por el JWT)
 class MemberControllerTest {
 
     @Autowired

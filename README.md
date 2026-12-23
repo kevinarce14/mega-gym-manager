@@ -2,13 +2,13 @@
 
 Aplicación web (PWA) para que el dueño de MEGA GYM registre socios y pagos, vea vencimientos y deudas, y mande recordatorios por WhatsApp.
 
-> 🚧 En desarrollo. Etapas completas: **1 – Setup** y **2 – Socios (backend)**.
+> 🚧 En desarrollo. Etapas completas: **1 – Setup**, **2 – Socios**, **3 – Cuotas y pagos** y **4 – Seguridad** (backend).
 
 ## Tecnologías
 
 | Parte | Stack |
 |---|---|
-| Backend | Java 21 · Spring Boot 4.2 · Spring Data JPA · Flyway · Maven |
+| Backend | Java 21 · Spring Boot 4.2 · Spring Data JPA · Spring Security (JWT) · Flyway · Maven |
 | Frontend | React 19 · TypeScript · Vite 8 · Tailwind CSS 4 |
 | Base de datos | PostgreSQL 17 (Docker en local, Neon en producción) |
 
@@ -40,7 +40,22 @@ Todos los comandos son para **PowerShell**, desde la raíz del repositorio.
 Copy-Item .env.example .env
 ```
 
-Abrí `.env` y cambiá `DB_PASSWORD` por una contraseña propia. Este archivo **no** se sube al repositorio.
+Abrí `.env` y completá estos valores. Este archivo **no** se sube al repositorio.
+
+| Variable | Qué poner |
+|---|---|
+| `DB_PASSWORD` | Una contraseña propia para la base local |
+| `ADMIN_USERNAME` | El usuario para entrar a la app (por ejemplo `admin`) |
+| `ADMIN_PASSWORD` | Su contraseña, de 8 a 72 caracteres |
+| `JWT_SECRET` | La clave que firma las sesiones. Generala con el comando de abajo |
+
+```powershell
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+El resto de las variables tiene valores por defecto que sirven para desarrollo. Cada una está explicada en `.env.example`.
+
+El usuario administrador se crea solo la **primera vez** que arranca el backend. Si después cambiás `ADMIN_PASSWORD`, no pasa nada: la contraseña se cambia desde la app (o con `ADMIN_RESET_PASSWORD`, ver *Problemas frecuentes*).
 
 ### 2. Base de datos
 
@@ -62,6 +77,24 @@ Queda en http://localhost:8080. Al arrancar, Flyway aplica las migraciones de `s
 
 - Estado de la API: http://localhost:8080/api/health
 - Documentación interactiva (Swagger): http://localhost:8080/swagger-ui.html
+
+#### Iniciar sesión
+
+Toda la API, salvo el login y el health, pide un token. Para probarla desde Swagger:
+
+1. Ejecutá `POST /api/auth/login` con tu `ADMIN_USERNAME` y `ADMIN_PASSWORD`.
+2. Copiá el `accessToken` de la respuesta.
+3. Tocá **Authorize** (arriba a la derecha), pegalo y confirmá.
+
+La sesión dura 15 horas (`JWT_TTL`). Después de 5 intentos fallidos seguidos, el usuario queda bloqueado 15 minutos.
+
+Desde PowerShell:
+
+```powershell
+$login = Invoke-RestMethod -Method Post http://localhost:8080/api/auth/login -ContentType "application/json" -Body '{"username":"admin","password":"tu_clave"}'
+$h = @{ Authorization = "Bearer $($login.accessToken)" }
+Invoke-RestMethod http://localhost:8080/api/members -Headers $h
+```
 
 ### 4. Frontend (en otra terminal)
 
@@ -98,3 +131,7 @@ npm run build
 - **El backend no arranca y el error menciona Hikari o Flyway**: Docker Desktop no está abierto o la base no levantó. Ejecutá `docker compose up -d`.
 - **`port is already allocated` al levantar la base**: otro programa usa el puerto 5434. Cambiá `DB_PORT` en `.env`.
 - **`java` no se reconoce como comando**: reiniciá VS Code o la terminal después de instalar el JDK.
+- **El backend no arranca y el error menciona `JWT_SECRET`**: falta en el `.env`, no está en Base64 o es muy corta. Generala con el comando de la sección *Variables de entorno*.
+- **El log dice "No hay ningún usuario para iniciar sesión"**: faltan `ADMIN_USERNAME` y `ADMIN_PASSWORD` en el `.env`. Agregalos y reiniciá el backend.
+- **Me olvidé la contraseña**: en el `.env`, poné la nueva en `ADMIN_PASSWORD` y `ADMIN_RESET_PASSWORD=true`. Reiniciá el backend y volvé a poner `ADMIN_RESET_PASSWORD=false`.
+- **"Demasiados intentos fallidos"**: esperá los minutos que indica o reiniciá el backend (el contador se guarda en memoria).

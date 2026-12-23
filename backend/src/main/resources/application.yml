@@ -44,3 +44,28 @@ megagym:
     late-fee-start: payment-date   # o previous-due-date. A confirmar con el dueño.
     due-soon-days: 3               # "por vencer" si faltan 3 días o menos
     inactive-after-months: 2       # "inactivo" si venció hace más de 2 meses
+
+  # Usuario administrador (se lee en AdminProperties). Los valores vienen del .env o del entorno.
+  # Vacíos por defecto: si faltan, la app arranca igual pero avisa en el log que no hay usuario.
+  security:
+    admin:
+      username: ${ADMIN_USERNAME:}
+      password: ${ADMIN_PASSWORD:}
+      reset-password: ${ADMIN_RESET_PASSWORD:false}
+    # Sesiones con JWT (se lee en JwtProperties). Sin JWT_SECRET la app no arranca.
+    jwt:
+      secret: ${JWT_SECRET:}
+      ttl: ${JWT_TTL:15h}            # cuánto dura una sesión: 15h, 30m, 7d...
+    # Dominios del frontend que pueden llamar a la API (se lee en CorsProperties). Separados por comas.
+    # Por defecto, el servidor de desarrollo de Vite. En producción: el dominio de Vercel.
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    # Límite de intentos de login (se lee en LoginAttemptProperties).
+    login-attempts:
+      max-failures: 5                # intentos fallidos seguidos antes de bloquear
+      lock-duration: 15m             # cuánto dura el bloqueo
+
+# Swagger UI: recuerda el token cargado en "Authorize" aunque se recargue la página.
+springdoc:
+  swagger-ui:
+    persist-authorization: true
