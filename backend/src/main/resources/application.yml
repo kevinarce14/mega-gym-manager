@@ -44,3 +44,11 @@ megagym:
     late-fee-start: payment-date   # o previous-due-date. A confirmar con el dueño.
     due-soon-days: 3               # "por vencer" si faltan 3 días o menos
     inactive-after-months: 2       # "inactivo" si venció hace más de 2 meses
+
+  # Usuario administrador (se lee en AdminProperties). Los valores vienen del .env o del entorno.
+  # Vacíos por defecto: si faltan, la app arranca igual pero avisa en el log que no hay usuario.
+  security:
+    admin:
+      username: ${ADMIN_USERNAME:}
+      password: ${ADMIN_PASSWORD:}
+      reset-password: ${ADMIN_RESET_PASSWORD:false}

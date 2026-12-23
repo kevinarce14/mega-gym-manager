@@ -6,11 +6,13 @@ import static org.mockito.Mockito.when;
 import java.time.OffsetDateTime;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Import;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import com.megagym.security.SecurityConfig;
 import com.megagym.health.HealthResponse.Status;
 
 /**
@@ -18,6 +20,7 @@ import com.megagym.health.HealthResponse.Status;
  * el service por un mock para controlar qué devuelve.
  */
 @WebMvcTest(HealthController.class)
+@Import(SecurityConfig.class) // @WebMvcTest no carga las @Configuration: sin esto aplica la seguridad por defecto de Spring Boot
 class HealthControllerTest {
 
     @Autowired
