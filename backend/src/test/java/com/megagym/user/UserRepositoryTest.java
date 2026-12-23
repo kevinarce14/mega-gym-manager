@@ -45,11 +45,18 @@ class UserRepositoryTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    // Un INSERT inválido por test: en PostgreSQL, después de un error la transacción queda abortada
+    // y rechaza cualquier otra sentencia (y @DataJpaTest corre cada test en una sola transacción).
+
     @Test
-    void laBaseRechazaUsernamesConMayusculasYRolesDesconocidos() {
+    void laBaseRechazaUsernamesConMayusculas() {
         assertThatThrownBy(() -> jdbc.update(
                 "INSERT INTO users (username, password_hash, role) VALUES ('Admin', 'x', 'ADMIN')"))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void laBaseRechazaRolesDesconocidos() {
         assertThatThrownBy(() -> jdbc.update(
                 "INSERT INTO users (username, password_hash, role) VALUES ('admin', 'x', 'ROOT')"))
                 .isInstanceOf(DataIntegrityViolationException.class);
