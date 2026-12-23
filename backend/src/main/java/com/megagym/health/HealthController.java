@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.megagym.health.HealthResponse.Status;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+
 /**
  * Endpoint de prueba: indica si la API está levantada y si llega a la base de datos.
  */
@@ -22,6 +24,7 @@ public class HealthController {
     }
 
     @GetMapping
+    @SecurityRequirements // público: Render lo consulta para saber si la app está viva
     public ResponseEntity<HealthResponse> health() {
         HealthResponse response = healthService.check();
         HttpStatus httpStatus = response.status() == Status.UP ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE;

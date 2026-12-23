@@ -1,0 +1,22 @@
+package com.megagym.user;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * Datos del usuario administrador: bloque "megagym.security.admin" de application.yml,
+ * que a su vez lee las variables de entorno ADMIN_USERNAME, ADMIN_PASSWORD y ADMIN_RESET_PASSWORD.
+ *
+ * Los valores pueden venir vacíos (por ejemplo, en los tests): AdminInitializer decide qué hacer.
+ *
+ * @param username      nombre de usuario del dueño
+ * @param password      contraseña inicial, en texto plano: solo se usa para calcular el hash al arrancar
+ * @param resetPassword si es true, al arrancar se pisa la contraseña guardada con la de la variable de
+ *                      entorno. Sirve si el dueño se olvida la contraseña. Hay que volver a ponerlo en false.
+ */
+@ConfigurationProperties("megagym.security.admin")
+public record AdminProperties(String username, String password, boolean resetPassword) {
+
+    public boolean isConfigured() {
+        return username != null && !username.isBlank() && password != null && !password.isBlank();
+    }
+}

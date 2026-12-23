@@ -48,6 +48,14 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
 - Reportes: caja mensual, morosos, altas y bajas.
 - Diseño con la identidad de MEGA GYM.
 
+### Mejoras planificadas (después de la Etapa 5)
+- **Login con Google (lista blanca por email):** el usuario toca "Iniciar sesión con Google". El frontend obtiene un *ID token* de Google (Google Identity Services) y lo manda a `POST /api/auth/google`. El backend verifica el token (firma con las claves públicas de Google, `aud` = nuestro Client ID, emisor de Google, `email_verified`) y busca el email en `users`:
+  - Si existe y está activo, entra con **su rol** (`ADMIN`; a futuro `EMPLOYEE`) y recibe el **mismo JWT propio** que el login con contraseña.
+  - Si no existe, responde 403 ("Tu cuenta de Google no está habilitada en MEGA GYM"). Tener cuenta de Google no alcanza: hay que estar registrado.
+  - El login con usuario y contraseña **se mantiene como respaldo** (si el dueño pierde acceso a Google, o para desarrollo).
+  - Requiere un OAuth Client ID en Google Cloud Console (gratis), con los orígenes `http://localhost:5173` y el dominio de Vercel.
+  - Se hace en una rama propia (`feature/login-google`) cuando exista la pantalla de login del frontend.
+
 ### Fuera de la primera versión (a futuro)
 - Envío **automático** de recordatorios con la API oficial de WhatsApp Business (Meta Cloud API) y tareas programadas (`@Scheduled`).
 - Registro de asistencia.
@@ -171,10 +179,11 @@ mega-gym/
 - **reminder_logs**: `id`, `member_id`, `type` (`BEFORE` | `DUE` | `OVERDUE` | `BALANCE`), `sent_at`.
 - **settings**: plantillas de mensajes, nombre del gimnasio, umbrales (días "por vencer", meses para "inactivo").
 - **users**: `id`, `username`, `password_hash` (BCrypt), `role`, `active` . Un solo admin, creado al iniciar desde variables de entorno.
+  - Con el login con Google se agrega `email` (único, en minúsculas) y, opcionalmente, `google_sub` (el id fijo de la cuenta de Google). El email del admin vendría de `ADMIN_EMAIL`.
 
 ## 8. API REST (inicial)
 
-- `POST /api/auth/login`
+- `POST /api/auth/login` · `GET /api/auth/me` · `PUT /api/auth/password` · (planificado) `POST /api/auth/google`
 - `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo`
 - `GET /api/members/{id}/fees` · `POST /api/members/{id}/fees` (nueva cuota con su primer pago; admite `months` para adelantados)
 - `POST /api/fees/{id}/payments` (pago a una cuota parcial) · `POST /api/payments/{id}/void`
@@ -219,6 +228,7 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 3. **Cuotas y pagos (backend):** precios, cálculo de vencimientos, pagos parciales y adelantados, estados. **Tests unitarios fuertes** (JUnit 5 + Mockito) para todos los casos de fechas y saldos.
 4. **Seguridad:** Spring Security + JWT, usuario admin desde variables de entorno.
 5. **Frontend base:** login, layout mobile con la identidad de MEGA GYM, socios (lista, búsqueda, ficha, formulario).
+   - 5.1 **Login con Google** (rama aparte, ver "Mejoras planificadas" en la sección 4). Antes, confirmar con el dueño qué cuenta de Google usaría.
 6. **Frontend pagos:** registrar pago, historial y estados con colores.
 7. **Panel y recordatorios:** dashboard, "Recordatorios para hoy", links de WhatsApp y registro de envíos.
 8. **Reportes y configuración.**
@@ -234,6 +244,13 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 - Una rama por etapa y merge a `main` cuando funcione.
 - Cada etapa termina con: código funcionando, tests pasando e instrucciones para probarlo.
 - README con cómo levantar el proyecto en Windows.
+
+## 13. Pendientes de confirmar con el dueño
+
+- **Precio de Mercado Pago:** ¿es $60.000 como la transferencia? (sección 5.2). Hoy está cargado así.
+- **Pago atrasado:** ¿la nueva cuota arranca el día que paga o desde el vencimiento anterior? (sección 5.3). Hoy: el día del pago (`megagym.billing.late-fee-start: payment-date`).
+- **Login con Google:** ¿tiene cuenta de Google (Gmail)? ¿Cuál quiere usar para entrar? (sección 4, "Mejoras planificadas").
+- **Usuario y contraseña de respaldo:** qué usuario quiere (hoy `ADMIN_USERNAME`).
 
 ## Reglas de Desarrollo
 - **Iteraciones GitFlow**: No modificar todo el proyecto de golpe. Avanzar por módulos/features aisladas según la rama de Git activa.
