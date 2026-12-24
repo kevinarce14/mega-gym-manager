@@ -1,0 +1,92 @@
+import { Link, useParams } from 'react-router'
+import type { Member } from '../api/members'
+import { BackLink } from '../components/BackLink'
+import { DeactivateMember } from '../components/DeactivateMember'
+import { ErrorMessage } from '../components/ErrorMessage'
+import { MemberAvatar } from '../components/MemberAvatar'
+import { MemberBadges } from '../components/MemberBadges'
+import { dueDateText } from '../lib/dueDateText'
+import { formatDate, formatMoney, formatPhone } from '../lib/format'
+import { useMember } from '../lib/useMember'
+
+export function MemberPage() {
+  const { id = '' } = useParams()
+  const memberQuery = useMember(id)
+
+  return (
+    <>
+      <BackLink to="/socios" />
+      {memberQuery.isPending && <p className="text-neutral-400">Cargando ficha…</p>}
+      {memberQuery.isError && (
+        <ErrorMessage error={memberQuery.error} onRetry={() => void memberQuery.refetch()} />
+      )}
+      {memberQuery.isSuccess && <MemberDetail member={memberQuery.data} />}
+    </>
+  )
+}
+
+function MemberDetail({ member }: { member: Member }) {
+  const { billing } = member
+
+  return (
+    <div className="space-y-4">
+      <section className="rounded-2xl bg-white p-5 text-neutral-900">
+        <div className="flex items-center gap-4">
+          <MemberAvatar
+            firstName={member.firstName}
+            lastName={member.lastName}
+            className="size-24 text-3xl"
+          />
+          <div className="min-w-0 flex-1 space-y-2">
+            <h1 className="text-2xl leading-tight font-bold break-words">
+              {member.firstName} {member.lastName}
+            </h1>
+            <MemberBadges billing={billing} incomplete={member.incomplete} />
+          </div>
+        </div>
+
+        <p className="mt-4 text-lg font-semibold">{dueDateText(billing)}</p>
+        {billing.balance > 0 && (
+          <p className="text-lg font-semibold text-status-expired">
+            Saldo pendiente: {formatMoney(billing.balance)}
+          </p>
+        )}
+      </section>
+
+      {member.incomplete && (
+        <p className="rounded-xl bg-amber-100 p-4 text-amber-900">
+          <strong>Registro incompleto:</strong> falta cargar el DNI.
+        </p>
+      )}
+
+      <section className="rounded-2xl bg-white p-5 text-neutral-900">
+        <h2 className="mb-3 text-lg font-bold">Datos</h2>
+        <dl className="space-y-3">
+          <DetailRow label="Teléfono" value={formatPhone(member.phone)} />
+          <DetailRow label="DNI" value={member.dni} />
+          <DetailRow label="Email" value={member.email} />
+          <DetailRow label="Nacimiento" value={member.birthDate && formatDate(member.birthDate)} />
+          <DetailRow label="Fecha de alta" value={formatDate(member.joinedAt)} />
+          <DetailRow label="Notas" value={member.notes} />
+        </dl>
+        <Link
+          to={`/socios/${member.id}/editar`}
+          className="mt-5 flex min-h-12 items-center justify-center rounded-xl border-2 border-brand-black font-bold"
+        >
+          Editar datos
+        </Link>
+      </section>
+
+      <DeactivateMember member={member} />
+    </div>
+  )
+}
+
+function DetailRow({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="shrink-0 text-neutral-600">{label}</dt>
+      <dd className="min-w-0 text-right font-medium break-words whitespace-pre-line">{value || '—'}</dd>
+    </div>
+  )
+}

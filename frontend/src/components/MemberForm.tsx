@@ -1,0 +1,169 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+import { ApiError } from '../api/client'
+import type { Member, MemberInput } from '../api/members'
+import { formatPhone, todayIso } from '../lib/format'
+import { Button } from './Button'
+import { TextAreaField, TextField } from './TextField'
+
+// Mismas reglas que MemberRequest en el backend. El formato del teléfono lo valida solo el backend,
+// que sabe convertir todas las formas de escribirlo.
+const memberSchema = z.object({
+  firstName: z.string().trim().min(1, 'El nombre es obligatorio').max(80, 'El nombre es demasiado largo'),
+  lastName: z.string().trim().min(1, 'El apellido es obligatorio').max(80, 'El apellido es demasiado largo'),
+  phone: z.string().trim().min(1, 'El teléfono es obligatorio').max(30, 'El teléfono es demasiado largo'),
+  dni: z
+    .string()
+    .refine(
+      (value) => /^(\d{7,8})?$/.test(value.replace(/[.\s-]/g, '')),
+      'El DNI tiene que tener 7 u 8 números, sin letras',
+    ),
+  // Las fechas AAAA-MM-DD se pueden comparar como texto.
+  birthDate: z
+    .string()
+    .refine((value) => value < todayIso(), 'La fecha de nacimiento tiene que ser anterior a hoy'),
+  email: z.union([z.literal(''), z.email('El email no tiene un formato válido')]),
+  joinedAt: z.string().refine((value) => value <= todayIso(), 'La fecha de alta no puede ser futura'),
+  notes: z.string().max(1000, 'Las notas no pueden superar los 1000 caracteres'),
+})
+
+type MemberFormValues = z.infer<typeof memberSchema>
+
+const OPTIONAL_FIELDS = ['dni', 'birthDate', 'email', 'joinedAt', 'notes'] as const
+
+type MemberFormProps = {
+  /** El socio a editar. Sin él, el formulario es de alta. */
+  member?: Member
+  submitLabel: string
+  /** Guarda los datos. Si falla, el formulario muestra el error y conserva lo escrito. */
+  onSubmit: (input: MemberInput) => Promise<void>
+}
+
+export function MemberForm({ member, submitLabel, onSubmit }: MemberFormProps) {
+  const [showMore, setShowMore] = useState(Boolean(member))
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<MemberFormValues>({
+    resolver: zodResolver(memberSchema),
+    defaultValues: {
+      firstName: member?.firstName ?? '',
+      lastName: member?.lastName ?? '',
+      phone: member ? formatPhone(member.phone) : '',
+      dni: member?.dni ?? '',
+      birthDate: member?.birthDate ?? '',
+      email: member?.email ?? '',
+      joinedAt: member?.joinedAt ?? todayIso(),
+      notes: member?.notes ?? '',
+    },
+  })
+
+  async function save(values: MemberFormValues) {
+    try {
+      await onSubmit({
+        ...values,
+        dni: values.dni.trim() || null,
+        birthDate: values.birthDate || null,
+        email: values.email || null,
+        joinedAt: values.joinedAt || null,
+        notes: values.notes.trim() || null,
+        // Todavía no está en el formulario (Etapa 9). Hay que reenviarlo para no perderlo al editar.
+        photoConsent: member?.photoConsent ?? false,
+      })
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error
+      setError('root', { message: error.message })
+      for (const [field, message] of Object.entries(error.fieldErrors)) {
+        if (field in memberSchema.shape) setError(field as keyof MemberFormValues, { message })
+        if (OPTIONAL_FIELDS.some((name) => name === field)) setShowMore(true)
+      }
+    }
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={handleSubmit(save, (invalid) => {
+        // Si el error está en "Más datos", lo abre para que se vea.
+        if (OPTIONAL_FIELDS.some((name) => invalid[name])) setShowMore(true)
+      })}
+      className="space-y-4 rounded-2xl bg-white p-5 text-neutral-900"
+    >
+      <TextField
+        label="Nombre"
+        autoComplete="off"
+        autoCapitalize="words"
+        error={errors.firstName?.message}
+        {...register('firstName')}
+      />
+      <TextField
+        label="Apellido"
+        autoComplete="off"
+        autoCapitalize="words"
+        error={errors.lastName?.message}
+        {...register('lastName')}
+      />
+      <TextField
+        label="Teléfono (WhatsApp)"
+        type="tel"
+        autoComplete="off"
+        placeholder="11 3060-1712"
+        error={errors.phone?.message}
+        {...register('phone')}
+      />
+
+      <details open={showMore} onToggle={(event) => setShowMore(event.currentTarget.open)}>
+        <summary className="min-h-11 cursor-pointer py-2 font-bold">Más datos (opcionales)</summary>
+        <div className="space-y-4 pt-2">
+          <TextField
+            label="DNI"
+            inputMode="numeric"
+            autoComplete="off"
+            error={errors.dni?.message}
+            {...register('dni')}
+          />
+          <TextField
+            label="Fecha de nacimiento"
+            type="date"
+            max={todayIso()}
+            error={errors.birthDate?.message}
+            {...register('birthDate')}
+          />
+          <TextField
+            label="Email"
+            type="email"
+            autoComplete="off"
+            error={errors.email?.message}
+            {...register('email')}
+          />
+          <TextField
+            label="Fecha de alta"
+            type="date"
+            max={todayIso()}
+            error={errors.joinedAt?.message}
+            {...register('joinedAt')}
+          />
+          <TextAreaField label="Notas" rows={3} error={errors.notes?.message} {...register('notes')} />
+        </div>
+      </details>
+
+      <p className="text-sm text-neutral-600">
+        Avisale al socio que sus datos se usan solo para administrar su cuota y enviarle recordatorios.
+      </p>
+
+      {/* Junto al botón: es donde está mirando quien acaba de tocarlo. */}
+      {errors.root && (
+        <p role="alert" className="rounded-xl bg-red-100 p-3 text-red-800">
+          {errors.root.message}
+        </p>
+      )}
+      <Button type="submit" disabled={isSubmitting}>
+        {isSubmitting ? 'Guardando…' : submitLabel}
+      </Button>
+    </form>
+  )
+}
