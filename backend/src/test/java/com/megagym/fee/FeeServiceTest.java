@@ -102,6 +102,20 @@ class FeeServiceTest {
         }
 
         @Test
+        void laVistaPreviaCalculaLoMismoQueElRegistroYNoGuardaNada() {
+            givenLastDueDate(LocalDate.of(2027, 3, 20));
+
+            FeePreviewResponse preview = service.preview(
+                    MEMBER_ID, new FeePreviewRequest(PaymentMethod.CASH, 3, null));
+            verify(feeRepository, never()).saveAll(anyIterable());
+
+            List<FeeResponse> fees = service.create(MEMBER_ID, cash(3, null, null));
+            assertThat(preview.periodStart()).isEqualTo(fees.getFirst().periodStart());
+            assertThat(preview.periodEnd()).isEqualTo(fees.getLast().periodEnd());
+            assertThat(preview.total()).isEqualByComparingTo("165000");
+        }
+
+        @Test
         void pagoParcialDejaSaldo() {
             FeeResponse fee = service.create(MEMBER_ID, cash(1, "20000", null)).getFirst();
 

@@ -26,6 +26,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.megagym.auth.TooManyLoginAttemptsException;
+import com.megagym.member.InactiveMemberException;
 
 /**
  * Manejo global de errores: convierte las excepciones en respuestas HTTP con formato
@@ -54,6 +55,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DuplicateResourceException.class)
     public ProblemDetail handleDuplicate(DuplicateResourceException ex) {
         return problem(HttpStatus.CONFLICT, "Dato duplicado", ex.getMessage());
+    }
+
+    /** El DNI es de un socio dado de baja: agrega su id para que el frontend ofrezca reactivarlo. */
+    @ExceptionHandler(InactiveMemberException.class)
+    public ProblemDetail handleInactiveMember(InactiveMemberException ex) {
+        ProblemDetail problem = problem(HttpStatus.CONFLICT, "Socio dado de baja", ex.getMessage());
+        problem.setProperty("inactiveMemberId", ex.getMemberId());
+        return problem;
     }
 
     @ExceptionHandler(BusinessRuleException.class)

@@ -17,9 +17,9 @@ public interface MemberRepository extends JpaRepository<Member, Long>, JpaSpecif
     /** SELECT ... WHERE id = ? AND active = true */
     Optional<Member> findByIdAndActiveTrue(Long id);
 
-    /** ¿Existe algún socio con este DNI? (para validar unicidad al crear) */
-    boolean existsByDni(String dni);
+    /** El socio con este DNI, activo o dado de baja (para validar unicidad al crear). */
+    Optional<Member> findByDni(String dni);
 
-    /** ¿Existe OTRO socio con este DNI? (para validar unicidad al editar) */
-    boolean existsByDniAndIdNot(String dni, Long id);
+    /** OTRO socio con este DNI, activo o dado de baja (para validar unicidad al editar). */
+    Optional<Member> findByDniAndIdNot(String dni, Long id);
 }

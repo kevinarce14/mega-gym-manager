@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ApiError } from '../api/client'
@@ -39,9 +39,11 @@ type MemberFormProps = {
   submitLabel: string
   /** Guarda los datos. Si falla, el formulario muestra el error y conserva lo escrito. */
   onSubmit: (input: MemberInput) => Promise<void>
+  /** Contenido extra debajo del mensaje de error, por ejemplo un botón para resolverlo. */
+  errorAction?: ReactNode
 }
 
-export function MemberForm({ member, submitLabel, onSubmit }: MemberFormProps) {
+export function MemberForm({ member, submitLabel, onSubmit, errorAction }: MemberFormProps) {
   const [showMore, setShowMore] = useState(Boolean(member))
   const {
     register,
@@ -157,9 +159,10 @@ export function MemberForm({ member, submitLabel, onSubmit }: MemberFormProps) {
 
       {/* Junto al botón: es donde está mirando quien acaba de tocarlo. */}
       {errors.root && (
-        <p role="alert" className="rounded-xl bg-red-100 p-3 text-red-800">
-          {errors.root.message}
-        </p>
+        <div role="alert" className="rounded-xl bg-red-100 p-3 text-red-800">
+          <p>{errors.root.message}</p>
+          {errorAction}
+        </div>
       )}
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? 'Guardando…' : submitLabel}

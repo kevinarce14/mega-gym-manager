@@ -113,7 +113,7 @@ class MemberServiceTest {
 
     @Test
     void createRechazaDniDuplicado() {
-        when(repository.existsByDni("30111222")).thenReturn(true);
+        when(repository.findByDni("30111222")).thenReturn(Optional.of(existingMember()));
 
         assertThatThrownBy(() -> service.create(request("11 3060-1712", "30111222")))
                 .isInstanceOf(DuplicateResourceException.class)
@@ -160,7 +160,7 @@ class MemberServiceTest {
     @Test
     void updateRechazaDniDeOtroSocio() {
         when(repository.findByIdAndActiveTrue(1L)).thenReturn(Optional.of(existingMember()));
-        when(repository.existsByDniAndIdNot("40555666", 1L)).thenReturn(true);
+        when(repository.findByDniAndIdNot("40555666", 1L)).thenReturn(Optional.of(existingMember()));
 
         assertThatThrownBy(() -> service.update(1L, request("11 3060-1712", "40555666")))
                 .isInstanceOf(DuplicateResourceException.class);
@@ -174,6 +174,38 @@ class MemberServiceTest {
 
         assertThat(response.dni()).isNull();
         assertThat(response.incomplete()).isTrue();
+    }
+
+    @Test
+    void createConDniDeUnSocioDadoDeBajaAvisaQueSePuedeReactivar() {
+        Member inactive = existingMember();
+        inactive.deactivate();
+        when(repository.findByDni("30111222")).thenReturn(Optional.of(inactive));
+
+        assertThatThrownBy(() -> service.create(request("11 3060-1712", "30.111.222")))
+                .isInstanceOf(InactiveMemberException.class)
+                .hasMessage("Ana Gómez ya fue socio con el DNI 30111222 y está dado de baja.");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void reactivateVuelveAActivarAlSocioConSusDatos() {
+        Member member = existingMember();
+        member.deactivate();
+        when(repository.findById(1L)).thenReturn(Optional.of(member));
+
+        MemberResponse response = service.reactivate(1L);
+
+        assertThat(response.active()).isTrue();
+        assertThat(response.dni()).isEqualTo("30111222");
+        assertThat(response.joinedAt()).isEqualTo(LocalDate.of(2026, 1, 10));
+    }
+
+    @Test
+    void reactivateFallaSiElSocioNoExiste() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.reactivate(99L)).isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

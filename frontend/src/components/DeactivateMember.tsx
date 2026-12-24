@@ -35,7 +35,10 @@ export function DeactivateMember({ member }: { member: Member }) {
         ¿Dar de baja a {member.firstName} {member.lastName}?
       </p>
       <p className="mt-1 text-neutral-600">
-        Deja de aparecer en la lista, pero sus pagos se conservan. Por ahora no se puede deshacer desde la app.
+        Deja de aparecer en la lista, pero sus pagos se conservan.{' '}
+        {member.dni
+          ? 'Si vuelve, registralo con el mismo DNI y vas a poder reactivarlo.'
+          : 'No tiene DNI cargado: si vuelve, no vas a poder reactivarlo. Conviene cargárselo antes.'}
       </p>
       {mutation.isError && (
         <p role="alert" className="mt-3 rounded-xl bg-red-100 p-3 text-red-800">

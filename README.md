@@ -2,7 +2,7 @@
 
 Aplicación web (PWA) para que el dueño de MEGA GYM registre socios y pagos, vea vencimientos y deudas, y mande recordatorios por WhatsApp.
 
-> 🚧 En desarrollo. Etapas completas: **1 – Setup**, **2 – Socios**, **3 – Cuotas y pagos**, **4 – Seguridad** (backend) y **5 – Frontend base** (login y socios).
+> 🚧 En desarrollo. Etapas completas: **1 – Setup**, **2 – Socios**, **3 – Cuotas y pagos**, **4 – Seguridad** (backend), **5 – Frontend base** (login y socios) y **6 – Pagos** (registrar pagos, saldos e historial).
 
 ## Tecnologías
 

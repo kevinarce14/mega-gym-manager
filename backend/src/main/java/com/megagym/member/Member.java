@@ -63,7 +63,7 @@ public class Member {
     @Column(nullable = false)
     private LocalDate joinedAt;
 
-    @Setter(AccessLevel.NONE) // solo cambia con deactivate()
+    @Setter(AccessLevel.NONE) // solo cambia con deactivate() y reactivate()
     private boolean active = true;
 
     @CreationTimestamp
@@ -86,6 +86,11 @@ public class Member {
     /** Baja lógica: el socio deja de aparecer, pero sus pagos se conservan. */
     public void deactivate() {
         this.active = false;
+    }
+
+    /** El socio volvió: aparece de nuevo, con sus datos y su historial de pagos. */
+    public void reactivate() {
+        this.active = true;
     }
 
     /** Registro incompleto: falta el DNI (sección 5.1). */
