@@ -48,7 +48,15 @@ export function MembersPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Socios</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">Socios</h1>
+        <Link
+          to="/socios/nuevo"
+          className="flex min-h-11 items-center rounded-xl bg-brand-orange px-4 font-bold text-brand-black"
+        >
+          + Nuevo socio
+        </Link>
+      </div>
 
       <input
         type="search"

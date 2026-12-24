@@ -51,3 +51,30 @@ export function fetchMembers(filters: MemberFilters, signal?: AbortSignal) {
 export function fetchMember(id: string, signal?: AbortSignal) {
   return apiRequest<Member>(`/api/members/${encodeURIComponent(id)}`, { signal })
 }
+
+/** Datos editables. Al editar se reemplazan todos: un opcional en null queda vacío. */
+export type MemberInput = {
+  firstName: string
+  lastName: string
+  phone: string
+  dni: string | null
+  birthDate: string | null
+  email: string | null
+  notes: string | null
+  photoConsent: boolean
+  /** null = hoy al crear; al editar, se conserva la que tenía. */
+  joinedAt: string | null
+}
+
+export function createMember(input: MemberInput) {
+  return apiRequest<Member>('/api/members', { method: 'POST', body: input })
+}
+
+export function updateMember(id: number, input: MemberInput) {
+  return apiRequest<Member>(`/api/members/${id}`, { method: 'PUT', body: input })
+}
+
+/** Baja lógica: el socio deja de aparecer, pero sus pagos se conservan. */
+export function deactivateMember(id: number) {
+  return apiRequest<void>(`/api/members/${id}`, { method: 'DELETE' })
+}

@@ -22,3 +22,9 @@ export function formatPhone(phone: string) {
   const local = phone.replace(/^549/, '')
   return local.replace(/^(11)(\d{4})(\d{4})$/, '$1 $2-$3')
 }
+
+/** La fecha de hoy en Argentina como "AAAA-MM-DD", aunque el celular tenga otra zona horaria. */
+export function todayIso() {
+  // El formato de Suecia (sv-SE) es justo AAAA-MM-DD.
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' })
+}

@@ -2,14 +2,14 @@
 
 Aplicación web (PWA) para que el dueño de MEGA GYM registre socios y pagos, vea vencimientos y deudas, y mande recordatorios por WhatsApp.
 
-> 🚧 En desarrollo. Etapas completas: **1 – Setup**, **2 – Socios**, **3 – Cuotas y pagos** y **4 – Seguridad** (backend).
+> 🚧 En desarrollo. Etapas completas: **1 – Setup**, **2 – Socios**, **3 – Cuotas y pagos**, **4 – Seguridad** (backend) y **5 – Frontend base** (login y socios).
 
 ## Tecnologías
 
 | Parte | Stack |
 |---|---|
 | Backend | Java 21 · Spring Boot 4.2 · Spring Data JPA · Spring Security (JWT) · Flyway · Maven |
-| Frontend | React 19 · TypeScript · Vite 8 · Tailwind CSS 4 |
+| Frontend | React 19 · TypeScript · Vite 8 · Tailwind CSS 4 · React Router · TanStack Query · React Hook Form + Zod · Vitest |
 | Base de datos | PostgreSQL 17 (Docker en local, Neon en producción) |
 
 ## Estructura
@@ -100,11 +100,11 @@ Invoke-RestMethod http://localhost:8080/api/members -Headers $h
 
 ```powershell
 cd frontend
-npm install        # solo la primera vez
-npm run dev
+npm.cmd install    # solo la primera vez
+npm.cmd run dev
 ```
 
-Queda en http://localhost:5173. En desarrollo, Vite reenvía las llamadas a `/api` al backend.
+Queda en http://localhost:5173. Entrá con tu `ADMIN_USERNAME` y `ADMIN_PASSWORD`. En desarrollo, Vite reenvía las llamadas a `/api` al backend.
 
 ## Tests
 
@@ -113,8 +113,9 @@ cd backend
 .\mvnw.cmd test        # requiere Docker Desktop abierto: Testcontainers levanta un PostgreSQL descartable
 
 cd ..\frontend
-npm run lint
-npm run build
+npm.cmd run lint
+npm.cmd run build
+npm.cmd test
 ```
 
 ## Comandos útiles
@@ -131,6 +132,7 @@ npm run build
 - **El backend no arranca y el error menciona Hikari o Flyway**: Docker Desktop no está abierto o la base no levantó. Ejecutá `docker compose up -d`.
 - **`port is already allocated` al levantar la base**: otro programa usa el puerto 5434. Cambiá `DB_PORT` en `.env`.
 - **`java` no se reconoce como comando**: reiniciá VS Code o la terminal después de instalar el JDK.
+- **`npm.ps1` no se puede cargar porque la ejecución de scripts está deshabilitada**: usá `npm.cmd` en lugar de `npm`, como en los comandos de este README.
 - **El backend no arranca y el error menciona `JWT_SECRET`**: falta en el `.env`, no está en Base64 o es muy corta. Generala con el comando de la sección *Variables de entorno*.
 - **El log dice "No hay ningún usuario para iniciar sesión"**: faltan `ADMIN_USERNAME` y `ADMIN_PASSWORD` en el `.env`. Agregalos y reiniciá el backend.
 - **Me olvidé la contraseña**: en el `.env`, poné la nueva en `ADMIN_PASSWORD` y `ADMIN_RESET_PASSWORD=true`. Reiniciá el backend y volvé a poner `ADMIN_RESET_PASSWORD=false`.

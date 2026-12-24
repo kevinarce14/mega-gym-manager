@@ -1,10 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { AppLayout } from './components/AppLayout'
+import { EditMemberPage } from './pages/EditMemberPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { MemberPage } from './pages/MemberPage'
 import { MembersPage } from './pages/MembersPage'
+import { NewMemberPage } from './pages/NewMemberPage'
 
 /** Mapa de pantallas. Todo lo que está dentro de ProtectedRoute pide sesión. */
 export default function App() {
@@ -15,6 +17,8 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path="socios" element={<MembersPage />} />
+          <Route path="socios/nuevo" element={<NewMemberPage />} />
+          <Route path="socios/:id/editar" element={<EditMemberPage />} />
           <Route path="socios/:id" element={<MemberPage />} />
         </Route>
       </Route>

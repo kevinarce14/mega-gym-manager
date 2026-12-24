@@ -85,3 +85,80 @@ test('si el socio no existe muestra el mensaje del backend', async () => {
 
   expect((await screen.findByRole('alert')).textContent).toContain('No existe un socio activo')
 })
+
+/** Requests que modifican datos: método, ruta y cuerpo. */
+function writes() {
+  return fetchMock.mock.calls
+    .filter(([, init]) => init?.method !== 'GET')
+    .map(([url, init]) => [init?.method, String(url), JSON.parse((init?.body as string) ?? 'null')])
+}
+
+test('alta solo con los obligatorios: los opcionales van vacíos y abre la ficha', async () => {
+  fetchMock.mockImplementation(async () => Response.json(ana))
+  renderApp('/socios/nuevo')
+
+  await userEvent.type(screen.getByLabelText('Nombre'), 'Ana')
+  await userEvent.type(screen.getByLabelText('Apellido'), 'Gómez')
+  await userEvent.type(screen.getByLabelText('Teléfono (WhatsApp)'), '11 3060-1712')
+  await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
+
+  expect(await screen.findByRole('heading', { name: 'Ana Gómez' })).toBeTruthy()
+  const [[method, url, body]] = writes()
+  expect([method, url]).toEqual(['POST', '/api/members'])
+  expect(body).toMatchObject({ firstName: 'Ana', phone: '11 3060-1712', dni: null, birthDate: null, email: null })
+})
+
+test('el alta avisa los campos con errores sin llamar al backend', async () => {
+  renderApp('/socios/nuevo')
+
+  await userEvent.type(screen.getByLabelText('DNI'), '123')
+  await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
+
+  expect(await screen.findByText('El nombre es obligatorio')).toBeTruthy()
+  expect(screen.getByText(/7 u 8 números/)).toBeTruthy()
+  expect(writes()).toEqual([])
+})
+
+test('si el DNI ya existe muestra el aviso y conserva lo escrito', async () => {
+  fetchMock.mockImplementation(async () =>
+    Response.json({ detail: 'Ya existe un socio con el DNI 30111222.' }, { status: 409 }),
+  )
+  renderApp('/socios/nuevo')
+
+  await userEvent.type(screen.getByLabelText('Nombre'), 'Ana')
+  await userEvent.type(screen.getByLabelText('Apellido'), 'Gómez')
+  await userEvent.type(screen.getByLabelText('Teléfono (WhatsApp)'), '1130601712')
+  await userEvent.type(screen.getByLabelText('DNI'), '30.111.222')
+  await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
+
+  expect((await screen.findByRole('alert')).textContent).toContain('Ya existe un socio')
+  expect(screen.getByLabelText<HTMLInputElement>('Nombre').value).toBe('Ana')
+})
+
+test('al editar se cargan los datos y no se pierde el consentimiento de foto', async () => {
+  fetchMock.mockImplementation(async () => Response.json({ ...ana, photoConsent: true }))
+  renderApp('/socios/7/editar')
+
+  await userEvent.type(await screen.findByLabelText('DNI'), '30111222')
+  await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+  expect(await screen.findByRole('heading', { name: 'Ana Gómez' })).toBeTruthy()
+  const [[method, url, body]] = writes()
+  expect([method, url]).toEqual(['PUT', '/api/members/7'])
+  expect(body).toMatchObject({ dni: '30111222', photoConsent: true, joinedAt: '2026-11-01' })
+})
+
+test('la baja pide confirmación y vuelve a la lista', async () => {
+  renderApp('/socios/7')
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Dar de baja' }))
+  expect(writes()).toEqual([])
+
+  fetchMock.mockImplementation(async (_url, init) =>
+    init?.method === 'DELETE' ? new Response(null, { status: 204 }) : Response.json([]),
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Sí, dar de baja' }))
+
+  expect(await screen.findByText('Todavía no hay socios registrados.')).toBeTruthy()
+  expect(writes()).toEqual([['DELETE', '/api/members/7', null]])
+})

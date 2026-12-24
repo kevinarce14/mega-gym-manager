@@ -1,0 +1,67 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { deactivateMember, type Member } from '../api/members'
+import { useGoBack } from '../lib/useGoBack'
+
+/** Botón "Dar de baja" con confirmación: es fácil tocarlo sin querer en el celular. */
+export function DeactivateMember({ member }: { member: Member }) {
+  const [isConfirming, setIsConfirming] = useState(false)
+  const queryClient = useQueryClient()
+  const goBack = useGoBack('/socios')
+
+  const mutation = useMutation({
+    mutationFn: () => deactivateMember(member.id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['members', 'list'] })
+      goBack()
+    },
+  })
+
+  if (!isConfirming) {
+    return (
+      <button
+        type="button"
+        onClick={() => setIsConfirming(true)}
+        className="min-h-12 w-full rounded-xl border border-neutral-600 font-medium text-neutral-300"
+      >
+        Dar de baja
+      </button>
+    )
+  }
+
+  return (
+    <section aria-label="Confirmar baja" className="rounded-2xl bg-white p-5 text-neutral-900">
+      <p className="font-bold">
+        ¿Dar de baja a {member.firstName} {member.lastName}?
+      </p>
+      <p className="mt-1 text-neutral-600">
+        Deja de aparecer en la lista, pero sus pagos se conservan. Por ahora no se puede deshacer desde la app.
+      </p>
+      {mutation.isError && (
+        <p role="alert" className="mt-3 rounded-xl bg-red-100 p-3 text-red-800">
+          {mutation.error.message}
+        </p>
+      )}
+      <div className="mt-4 flex gap-3">
+        {/* autoFocus: el navegador desplaza la página hasta acá, y Enter no da de baja por error. */}
+        <button
+          type="button"
+          autoFocus
+          onClick={() => setIsConfirming(false)}
+          disabled={mutation.isPending}
+          className="min-h-12 flex-1 rounded-xl border border-neutral-400 font-bold"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          onClick={() => mutation.mutate()}
+          disabled={mutation.isPending || mutation.isSuccess}
+          className="min-h-12 flex-1 rounded-xl bg-status-expired font-bold text-white disabled:opacity-60"
+        >
+          {mutation.isPending ? 'Dando de baja…' : 'Sí, dar de baja'}
+        </button>
+      </div>
+    </section>
+  )
+}

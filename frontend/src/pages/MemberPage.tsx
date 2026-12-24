@@ -1,48 +1,27 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { fetchMember, type Member } from '../api/members'
+import { Link, useParams } from 'react-router'
+import type { Member } from '../api/members'
+import { BackLink } from '../components/BackLink'
+import { DeactivateMember } from '../components/DeactivateMember'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { MemberAvatar } from '../components/MemberAvatar'
 import { MemberBadges } from '../components/MemberBadges'
 import { dueDateText } from '../lib/dueDateText'
 import { formatDate, formatMoney, formatPhone } from '../lib/format'
+import { useMember } from '../lib/useMember'
 
 export function MemberPage() {
   const { id = '' } = useParams()
-  const memberQuery = useQuery({
-    queryKey: ['members', 'detail', id],
-    queryFn: ({ signal }) => fetchMember(id, signal),
-  })
+  const memberQuery = useMember(id)
 
   return (
     <>
-      <BackLink />
+      <BackLink to="/socios" />
       {memberQuery.isPending && <p className="text-neutral-400">Cargando ficha…</p>}
       {memberQuery.isError && (
         <ErrorMessage error={memberQuery.error} onRetry={() => void memberQuery.refetch()} />
       )}
       {memberQuery.isSuccess && <MemberDetail member={memberQuery.data} />}
     </>
-  )
-}
-
-/** Vuelve a la lista tal como estaba (con su búsqueda). Si se entró directo por la URL, va a la lista completa. */
-function BackLink() {
-  const navigate = useNavigate()
-  const cameFromApp = useLocation().key !== 'default'
-
-  return (
-    <Link
-      to="/socios"
-      onClick={(event) => {
-        if (!cameFromApp) return
-        event.preventDefault()
-        void navigate(-1)
-      }}
-      className="mb-2 inline-flex min-h-11 items-center font-medium text-brand-orange"
-    >
-      ← Volver
-    </Link>
   )
 }
 
@@ -90,7 +69,15 @@ function MemberDetail({ member }: { member: Member }) {
           <DetailRow label="Fecha de alta" value={formatDate(member.joinedAt)} />
           <DetailRow label="Notas" value={member.notes} />
         </dl>
+        <Link
+          to={`/socios/${member.id}/editar`}
+          className="mt-5 flex min-h-12 items-center justify-center rounded-xl border-2 border-brand-black font-bold"
+        >
+          Editar datos
+        </Link>
       </section>
+
+      <DeactivateMember member={member} />
     </div>
   )
 }
