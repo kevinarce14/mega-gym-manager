@@ -3,6 +3,7 @@ package com.megagym.fee;
 import java.net.URI;
 import java.util.List;
 
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,6 +42,21 @@ public class FeeController {
     @ApiResponse(responseCode = "404", description = "El socio no existe o fue dado de baja")
     public List<FeeResponse> history(@PathVariable Long memberId) {
         return feeService.history(memberId);
+    }
+
+    /**
+     * Sin @RequestBody, Spring arma el record con los parámetros de la URL (como @Query() con un DTO en
+     * NestJS). @ParameterObject hace que Swagger los muestre por separado.
+     */
+    @GetMapping("/members/{memberId}/fees/preview")
+    @Operation(summary = "Calcular una cuota sin registrarla",
+            description = "Devuelve desde y hasta cuándo quedaría cubierto el socio, y el total a pagar.")
+    @ApiResponse(responseCode = "200", description = "Fechas y total")
+    @ApiResponse(responseCode = "400", description = "Datos inválidos o fecha futura")
+    @ApiResponse(responseCode = "404", description = "El socio no existe o fue dado de baja")
+    public FeePreviewResponse preview(
+            @PathVariable Long memberId, @Valid @ParameterObject FeePreviewRequest request) {
+        return feeService.preview(memberId, request);
     }
 
     @PostMapping("/members/{memberId}/fees")

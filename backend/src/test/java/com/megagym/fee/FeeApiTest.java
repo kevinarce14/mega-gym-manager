@@ -60,6 +60,27 @@ class FeeApiTest {
     }
 
     @Test
+    void unSocioQueVuelveSeReactivaConSuHistorial() throws Exception {
+        String body = """
+                { "firstName": "Eva", "lastName": "Sosa", "phone": "11 3060-1712", "dni": "28999111" }
+                """;
+        Object memberId = read(post("/api/members", body), "$.id");
+        post("/api/members/" + memberId + "/fees", """
+                { "paymentMethod": "CASH" }
+                """);
+        assertThat(mvc.delete().uri("/api/members/" + memberId).exchange()).hasStatus(204);
+
+        var rejected = post("/api/members", body);
+        assertThat(rejected).hasStatus(409);
+        assertThat(read(rejected, "$.inactiveMemberId")).isEqualTo(memberId);
+
+        assertThat(post("/api/members/" + memberId + "/reactivate", "")).hasStatusOk()
+                .bodyJson().extractingPath("$.active").isEqualTo(true);
+        assertThat(mvc.get().uri("/api/members/" + memberId + "/fees").exchange()).hasStatusOk()
+                .bodyJson().extractingPath("$.length()").isEqualTo(1);
+    }
+
+    @Test
     void swaggerDocumentaLosEndpointsNuevos() {
         assertThat(mvc.get().uri("/v3/api-docs").exchange()).hasStatusOk().bodyText()
                 .contains("/api/members/{memberId}/fees", "/api/fees/{feeId}/payments",

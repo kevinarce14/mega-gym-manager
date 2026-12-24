@@ -185,8 +185,8 @@ mega-gym/
 ## 8. API REST (inicial)
 
 - `POST /api/auth/login` · `GET /api/auth/me` · `PUT /api/auth/password` · (planificado) `POST /api/auth/google`
-- `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · (planificado, Etapa 6) `POST /api/members/{id}/reactivate` · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo`
-- `GET /api/members/{id}/fees` · `POST /api/members/{id}/fees` (nueva cuota con su primer pago; admite `months` para adelantados)
+- `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · `POST /api/members/{id}/reactivate` · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo`
+- `GET /api/members/{id}/fees` · `POST /api/members/{id}/fees` (nueva cuota con su primer pago; admite `months` para adelantados) · `GET /api/members/{id}/fees/preview?paymentMethod=&months=&paidAt=` (calcula fechas y total sin registrar)
 - `POST /api/fees/{id}/payments` (pago a una cuota parcial) · `POST /api/payments/{id}/void`
 - `GET /api/dashboard` (contadores por estado + recordatorios del día)
 - `GET /api/reminders/today` · `POST /api/reminders` (registrar envío y devolver el link `wa.me`)
@@ -253,6 +253,7 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 - **Precio de Mercado Pago:** ¿es $60.000 como la transferencia? (sección 5.2). Hoy está cargado así.
 - **Pago atrasado:** ¿la nueva cuota arranca el día que paga o desde el vencimiento anterior? (sección 5.3). Hoy: el día del pago (`megagym.billing.late-fee-start: payment-date`).
 - **Login con Google:** ¿tiene cuenta de Google (Gmail)? ¿Cuál quiere usar para entrar? (sección 4, "Mejoras planificadas").
+- **Pagos anteriores a diciembre de 2026:** ¿quiere pasar meses viejos del libro? Hoy no se pueden cargar, porque los precios rigen desde el 01/12/2026. Si los quiere, hay que cargar antes los precios de esa época (qué valores y desde cuándo). Definirlo antes de la Etapa 11.
 - **Usuario y contraseña de respaldo:** qué usuario quiere (hoy `ADMIN_USERNAME`).
 
 ## Reglas de Desarrollo

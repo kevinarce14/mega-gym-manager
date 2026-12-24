@@ -68,6 +68,26 @@ class FeeControllerTest {
     }
 
     @Test
+    void laVistaPreviaLeeLosParametrosDeLaUrl() {
+        when(feeService.preview(1L, new FeePreviewRequest(PaymentMethod.TRANSFER, 2, LocalDate.of(2027, 3, 15))))
+                .thenReturn(new FeePreviewResponse(LocalDate.of(2027, 3, 15), LocalDate.of(2027, 5, 15),
+                        new BigDecimal("120000.00")));
+
+        var result = mvc.get().uri("/api/members/1/fees/preview?paymentMethod=TRANSFER&months=2&paidAt=2027-03-15")
+                .exchange();
+
+        assertThat(result).hasStatusOk().bodyJson().extractingPath("$.periodEnd").isEqualTo("2027-05-15");
+    }
+
+    @Test
+    void laVistaPreviaValidaLosParametros() {
+        var result = mvc.get().uri("/api/members/1/fees/preview?paymentMethod=CASH&months=13").exchange();
+
+        assertThat(result).hasStatus(400).bodyJson()
+                .extractingPath("$.errors.months").isEqualTo("Se pueden pagar hasta 12 meses juntos");
+    }
+
+    @Test
     void crearDevuelve201YPasaLosDatosAlService() {
         when(feeService.create(any(), any())).thenReturn(List.of(partialFee()));
 

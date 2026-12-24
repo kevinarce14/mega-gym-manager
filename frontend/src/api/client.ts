@@ -9,12 +9,20 @@ export class ApiError extends Error {
   readonly status: number
   /** Mensajes por campo cuando falla la validación del backend. Ejemplo: { phone: "..." } */
   readonly fieldErrors: Record<string, string>
+  /** Id del socio dado de baja que ya tiene ese DNI: se puede reactivar en vez de crear otro. */
+  readonly inactiveMemberId?: number
 
-  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
+  constructor(
+    status: number,
+    message: string,
+    fieldErrors: Record<string, string> = {},
+    inactiveMemberId?: number,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.fieldErrors = fieldErrors
+    this.inactiveMemberId = inactiveMemberId
   }
 }
 
@@ -68,6 +76,7 @@ async function toApiError(response: Response) {
   const problem = (await response.json().catch(() => null)) as {
     detail?: string
     errors?: Record<string, string>
+    inactiveMemberId?: number
   } | null
 
   // Sin "detail", la respuesta no es de nuestra API: por ejemplo, el proxy con el backend apagado.
@@ -75,5 +84,10 @@ async function toApiError(response: Response) {
     response.status >= 500
       ? 'El servidor no responde. Intentá de nuevo en unos minutos.'
       : 'No se pudo completar la operación.'
-  return new ApiError(response.status, problem?.detail ?? fallback, problem?.errors)
+  return new ApiError(
+    response.status,
+    problem?.detail ?? fallback,
+    problem?.errors,
+    problem?.inactiveMemberId,
+  )
 }

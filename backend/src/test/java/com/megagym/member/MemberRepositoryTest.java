@@ -54,13 +54,13 @@ class MemberRepositoryTest {
     }
 
     @Test
-    void existsByDniYExistsByDniAndIdNot() {
+    void buscaPorDniYExcluyeAlMismoSocioAlEditar() {
         Member saved = repository.saveAndFlush(newMember("30111222"));
 
-        assertThat(repository.existsByDni("30111222")).isTrue();
-        assertThat(repository.existsByDni("99999999")).isFalse();
+        assertThat(repository.findByDni("30111222")).contains(saved);
+        assertThat(repository.findByDni("99999999")).isEmpty();
         // El mismo socio no cuenta como duplicado de sí mismo (caso "editar")
-        assertThat(repository.existsByDniAndIdNot("30111222", saved.getId())).isFalse();
+        assertThat(repository.findByDniAndIdNot("30111222", saved.getId())).isEmpty();
     }
 
     @Test

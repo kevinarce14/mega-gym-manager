@@ -15,6 +15,21 @@ export function formatMoney(amount: number) {
 }
 
 /**
+ * Lee un monto escrito a la argentina: "55000", "55.000" o "55.000,50".
+ * Devuelve null si no se entiende: mejor avisar que adivinar cuánta plata es.
+ */
+export function parseMoney(text: string) {
+  const value = text.replace(/[\s$]/g, '')
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)(,\d{1,2})?$/.test(value)) return null
+  return Number(value.replaceAll('.', '').replace(',', '.'))
+}
+
+/** 55000 -> "55.000", para completar un campo que se puede editar. */
+export function formatAmount(amount: number) {
+  return amount.toLocaleString('es-AR', { maximumFractionDigits: 2, useGrouping: 'always' })
+}
+
+/**
  * "5491130601712" -> "11 3060-1712".
  * Fuera del AMBA el código de área tiene 3 o 4 dígitos y no se puede saber dónde cortar: va todo junto.
  */
