@@ -51,6 +51,13 @@ function MemberDetail({ member }: { member: Member }) {
             Saldo pendiente: {formatMoney(billing.balance)}
           </p>
         )}
+        <Link
+          to={`/socios/${member.id}/pago`}
+          state={{ fromMember: true }}
+          className="mt-4 flex min-h-14 items-center justify-center rounded-xl bg-brand-orange text-lg font-bold text-brand-black"
+        >
+          Registrar pago
+        </Link>
       </section>
 
       {member.incomplete && (

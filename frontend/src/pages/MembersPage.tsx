@@ -1,11 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { fetchMembers, type MemberFilters, type MemberSummary } from '../api/members'
+import { fetchMembers, type MemberFilters } from '../api/members'
 import { ErrorMessage } from '../components/ErrorMessage'
-import { MemberAvatar } from '../components/MemberAvatar'
-import { MemberBadges } from '../components/MemberBadges'
-import { dueDateText } from '../lib/dueDateText'
+import { MemberList } from '../components/MemberList'
+import { MemberSearchInput } from '../components/MemberSearchInput'
 import { useDebouncedValue } from '../lib/useDebouncedValue'
 
 const FILTERS: { key: string; label: string; params: MemberFilters }[] = [
@@ -58,14 +57,7 @@ export function MembersPage() {
         </Link>
       </div>
 
-      <input
-        type="search"
-        aria-label="Buscar socio"
-        placeholder="Nombre, apellido o DNI"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        className="mt-4 min-h-12 w-full rounded-xl bg-white px-4 text-base text-neutral-900 outline-none focus:ring-2 focus:ring-brand-orange"
-      />
+      <MemberSearchInput value={search} onChange={setSearch} />
 
       <div role="group" aria-label="Filtrar por estado" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-2">
         {FILTERS.map(({ key, label }) => (
@@ -89,47 +81,11 @@ export function MembersPage() {
         {membersQuery.isSuccess && (
           <MemberList
             members={membersQuery.data}
+            linkTo={(member) => `/socios/${member.id}`}
             isFiltered={Boolean(filters.search || filter.key)}
           />
         )}
       </div>
-    </>
-  )
-}
-
-function MemberList({ members, isFiltered }: { members: MemberSummary[]; isFiltered: boolean }) {
-  if (members.length === 0) {
-    return (
-      <p role="status" className="text-neutral-400">
-        {isFiltered ? 'No hay socios que coincidan.' : 'Todavía no hay socios registrados.'}
-      </p>
-    )
-  }
-
-  return (
-    <>
-      <p role="status" className="mb-2 text-sm text-neutral-400">
-        {members.length === 1 ? '1 socio' : `${members.length} socios`}
-      </p>
-      <ul className="space-y-3">
-        {members.map((member) => (
-          <li key={member.id}>
-            <Link
-              to={`/socios/${member.id}`}
-              className="flex items-center gap-4 rounded-2xl bg-white p-3 text-neutral-900 active:bg-neutral-200"
-            >
-              <MemberAvatar firstName={member.firstName} lastName={member.lastName} />
-              <span className="min-w-0 flex-1 space-y-1">
-                <span className="block text-lg leading-tight font-bold break-words">
-                  {member.lastName}, {member.firstName}
-                </span>
-                <span className="block text-sm text-neutral-600">{dueDateText(member.billing)}</span>
-                <MemberBadges billing={member.billing} incomplete={member.incomplete} />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
     </>
   )
 }

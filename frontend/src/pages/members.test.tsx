@@ -21,6 +21,8 @@ const ana: Member = {
   joinedAt: '2026-11-01',
 }
 
+const preview = { periodStart: '2026-12-24', periodEnd: '2027-01-24', total: 55000 }
+
 const fetchMock = vi.fn<typeof fetch>()
 
 /** Parámetros con los que se pidió la lista por última vez. */
@@ -93,8 +95,8 @@ function writes() {
     .map(([url, init]) => [init?.method, String(url), JSON.parse((init?.body as string) ?? 'null')])
 }
 
-test('alta solo con los obligatorios: los opcionales van vacíos y abre la ficha', async () => {
-  fetchMock.mockImplementation(async () => Response.json(ana))
+test('alta solo con los obligatorios: los opcionales van vacíos y abre el registro del pago', async () => {
+  fetchMock.mockImplementation(async (url) => Response.json(String(url).includes('/fees') ? preview : ana))
   renderApp('/socios/nuevo')
 
   await userEvent.type(screen.getByLabelText('Nombre'), 'Ana')
@@ -102,7 +104,7 @@ test('alta solo con los obligatorios: los opcionales van vacíos y abre la ficha
   await userEvent.type(screen.getByLabelText('Teléfono (WhatsApp)'), '11 3060-1712')
   await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
 
-  expect(await screen.findByRole('heading', { name: 'Ana Gómez' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Registrar pago' })).toBeTruthy()
   const [[method, url, body]] = writes()
   expect([method, url]).toEqual(['POST', '/api/members'])
   expect(body).toMatchObject({ firstName: 'Ana', phone: '11 3060-1712', dni: null, birthDate: null, email: null })
@@ -163,11 +165,11 @@ test('la baja pide confirmación y vuelve a la lista', async () => {
   expect(writes()).toEqual([['DELETE', '/api/members/7', null]])
 })
 
-test('si el DNI es de un socio dado de baja, ofrece reactivarlo y abre su ficha', async () => {
+test('si el DNI es de un socio dado de baja, ofrece reactivarlo y abre el registro del pago', async () => {
   fetchMock.mockImplementation(async (url) =>
     String(url).endsWith('/api/members')
       ? Response.json({ detail: 'Ana Gómez está dado de baja.', inactiveMemberId: 7 }, { status: 409 })
-      : Response.json(ana),
+      : Response.json(String(url).includes('/fees') ? preview : ana),
   )
   renderApp('/socios/nuevo')
 
@@ -178,6 +180,6 @@ test('si el DNI es de un socio dado de baja, ofrece reactivarlo y abre su ficha'
   await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Reactivar socio' }))
 
-  expect(await screen.findByRole('heading', { name: 'Ana Gómez' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Registrar pago' })).toBeTruthy()
   expect(writes().at(-1)).toEqual(['POST', '/api/members/7/reactivate', null])
 })

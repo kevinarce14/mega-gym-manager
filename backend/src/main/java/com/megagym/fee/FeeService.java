@@ -49,6 +49,17 @@ public class FeeService {
                 .toList();
     }
 
+    /** Calcula las fechas y el total de una cuota nueva sin registrarla, para mostrarlos antes de confirmar. */
+    public FeePreviewResponse preview(Long memberId, FeePreviewRequest request) {
+        findActiveMember(memberId);
+        LocalDate paidAt = resolvePaidAt(request.paidAt());
+        int months = request.months() != null ? request.months() : 1;
+        List<FeePeriod> periods = billingRules.nextPeriods(lastDueDateOf(memberId), paidAt, months);
+        BigDecimal price = priceService.currentAmount(request.paymentMethod(), paidAt);
+        return new FeePreviewResponse(periods.getFirst().start(), periods.getLast().end(),
+                price.multiply(BigDecimal.valueOf(months)));
+    }
+
     /**
      * Registra una cuota por cada mes, con su primer pago. Se guardan todas o ninguna:
      * si algo falla, @Transactional deshace lo que ya se había guardado.
