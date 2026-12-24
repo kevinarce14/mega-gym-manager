@@ -3,6 +3,7 @@ import { ProtectedRoute } from './auth/ProtectedRoute'
 import { AppLayout } from './components/AppLayout'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { MemberPage } from './pages/MemberPage'
 import { MembersPage } from './pages/MembersPage'
 
 /** Mapa de pantallas. Todo lo que está dentro de ProtectedRoute pide sesión. */
@@ -14,6 +15,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path="socios" element={<MembersPage />} />
+          <Route path="socios/:id" element={<MemberPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

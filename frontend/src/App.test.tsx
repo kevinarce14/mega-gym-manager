@@ -1,12 +1,9 @@
-import { QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { apiRequest, ApiError } from './api/client'
-import { queryClient } from './api/queryClient'
-import App from './App'
 import { clearSession, getSessionState, saveSession } from './auth/session'
+import { renderApp } from './test/renderApp'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -14,16 +11,6 @@ const session = {
   accessToken: 'token-1',
   expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
   username: 'admin',
-}
-
-function renderApp(path = '/') {
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
 }
 
 async function submitLogin() {
@@ -42,7 +29,9 @@ beforeEach(() => {
 afterEach(cleanup)
 
 test('sin sesión manda al login y, al ingresar, vuelve a la pantalla pedida', async () => {
-  fetchMock.mockResolvedValue(Response.json(session))
+  fetchMock.mockImplementation(async (url) =>
+    Response.json(String(url).endsWith('/api/auth/login') ? session : []),
+  )
   renderApp('/socios')
 
   await submitLogin()
