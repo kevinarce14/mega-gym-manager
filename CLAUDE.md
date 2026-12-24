@@ -75,6 +75,7 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
 - El DNI, si se carga, debe ser único.
 - **Teléfono:** se guarda normalizado en formato internacional para WhatsApp (`549` + código de área sin 0 + número sin 15). Ejemplo: `11 3060-1712` → `5491130601712`. El formulario acepta el formato local y lo convierte.
 - **Baja:** borrado lógico (`active = false`). Nunca se borran los pagos.
+- **Reactivación:** si un socio dado de baja vuelve, se lo reactiva y conserva sus datos y su historial de pagos. Al intentar registrarlo de nuevo con el mismo DNI, el sistema avisa que está dado de baja y ofrece **"Reactivar"**.
 
 ### 5.2 Precios
 - **No hay planes.** Se paga el **mes completo**.
@@ -184,7 +185,7 @@ mega-gym/
 ## 8. API REST (inicial)
 
 - `POST /api/auth/login` · `GET /api/auth/me` · `PUT /api/auth/password` · (planificado) `POST /api/auth/google`
-- `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo`
+- `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · (planificado, Etapa 6) `POST /api/members/{id}/reactivate` · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo`
 - `GET /api/members/{id}/fees` · `POST /api/members/{id}/fees` (nueva cuota con su primer pago; admite `months` para adelantados)
 - `POST /api/fees/{id}/payments` (pago a una cuota parcial) · `POST /api/payments/{id}/void`
 - `GET /api/dashboard` (contadores por estado + recordatorios del día)
@@ -230,6 +231,8 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 5. **Frontend base:** login, layout mobile con la identidad de MEGA GYM, socios (lista, búsqueda, ficha, formulario).
    - 5.1 **Login con Google** (rama aparte, ver "Mejoras planificadas" en la sección 4). Antes, confirmar con el dueño qué cuenta de Google usaría.
 6. **Frontend pagos:** registrar pago, historial y estados con colores.
+   - 6.1 **Reactivar socios** (se hace primero; backend y frontend): endpoint de reactivación y botón "Reactivar" cuando el DNI es de un socio dado de baja (ver sección 5.1).
+   - Después de un alta o una reactivación, llevar directo a "Registrar pago".
 7. **Panel y recordatorios:** dashboard, "Recordatorios para hoy", links de WhatsApp y registro de envíos.
 8. **Reportes y configuración.**
 9. **Fotos:** tomar la foto con la cámara del celular, recortar y comprimir en el frontend, guardar en la tabla `member_photos` de Neon y servirla por el backend autenticado.

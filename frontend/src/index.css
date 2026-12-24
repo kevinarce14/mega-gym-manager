@@ -19,6 +19,11 @@
 }
 
 @layer base {
+  /* Al enfocar un campo o un botón, que no quede tapado por las barras fijas de arriba y abajo. */
+  html {
+    scroll-padding-block: 5rem 6rem;
+  }
+
   body {
     @apply bg-brand-black text-white antialiased;
   }
