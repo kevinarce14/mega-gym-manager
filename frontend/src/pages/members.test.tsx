@@ -35,7 +35,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
   fetchMock.mockReset()
   fetchMock.mockImplementation(async (url) =>
-    Response.json(String(url).endsWith('/api/members/7') ? ana : [ana]),
+    Response.json(String(url).endsWith('/fees') ? [] : String(url).endsWith('/api/members/7') ? ana : [ana]),
   )
   clearSession() // también vacía la caché
   saveSession({
@@ -138,7 +138,9 @@ test('si el DNI ya existe muestra el aviso y conserva lo escrito', async () => {
 })
 
 test('al editar se cargan los datos y no se pierde el consentimiento de foto', async () => {
-  fetchMock.mockImplementation(async () => Response.json({ ...ana, photoConsent: true }))
+  fetchMock.mockImplementation(async (url) =>
+    Response.json(String(url).endsWith('/fees') ? [] : { ...ana, photoConsent: true }),
+  )
   renderApp('/socios/7/editar')
 
   await userEvent.type(await screen.findByLabelText('DNI'), '30111222')

@@ -52,3 +52,24 @@ export function fetchFeePreview(memberId: number, terms: FeeTerms, signal?: Abor
 export function createFees(memberId: number, input: FeeTerms & { amount: number }) {
   return apiRequest<Fee[]>(`/api/members/${memberId}/fees`, { method: 'POST', body: input })
 }
+
+/** Historial de cuotas, de la más nueva a la más vieja, incluidas las anuladas. */
+export function fetchFees(memberId: number, signal?: AbortSignal) {
+  return apiRequest<Fee[]>(`/api/members/${memberId}/fees`, { signal })
+}
+
+export type BalancePayment = {
+  paymentMethod: PaymentMethod
+  amount: number
+  paidAt: string
+}
+
+/** Paga el saldo de una cuota, completo o una parte. Devuelve la cuota actualizada. */
+export function payBalance(feeId: number, input: BalancePayment) {
+  return apiRequest<Fee>(`/api/fees/${feeId}/payments`, { method: 'POST', body: input })
+}
+
+/** Anula un pago cargado por error: queda en el historial con su motivo. */
+export function voidPayment(paymentId: number, reason: string) {
+  return apiRequest<Fee>(`/api/payments/${paymentId}/void`, { method: 'POST', body: { reason } })
+}

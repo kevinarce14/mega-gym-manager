@@ -1,16 +1,12 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { ApiError } from '../api/client'
-import {
-  createFees,
-  fetchFeePreview,
-  PAYMENT_METHODS,
-  type Fee,
-  type PaymentMethod,
-} from '../api/fees'
+import { createFees, fetchFeePreview, type Fee, type PaymentMethod } from '../api/fees'
 import type { Member } from '../api/members'
 import { formatAmount, formatDate, formatMoney, parseMoney, todayIso } from '../lib/format'
+import { useInvalidateBilling } from '../lib/useFees'
 import { Button } from './Button'
+import { PaymentError } from './PaymentError'
+import { PaymentMethodField } from './PaymentMethodField'
 import { TextField } from './TextField'
 
 const MAX_MONTHS = 12
@@ -21,7 +17,7 @@ type PaymentFormProps = {
 }
 
 export function PaymentForm({ member, onRegistered }: PaymentFormProps) {
-  const queryClient = useQueryClient()
+  const invalidateBilling = useInvalidateBilling()
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH')
   const [months, setMonths] = useState(1)
   const [paidAt, setPaidAt] = useState(todayIso)
@@ -51,9 +47,7 @@ export function PaymentForm({ member, onRegistered }: PaymentFormProps) {
   const mutation = useMutation({
     mutationFn: (input: { amount: number }) => createFees(member.id, { ...terms, ...input }),
     onSuccess: (fees) => {
-      // Cambiaron el estado, el vencimiento y el saldo del socio.
-      void queryClient.invalidateQueries({ queryKey: ['members'] })
-      void queryClient.invalidateQueries({ queryKey: ['fees'] })
+      invalidateBilling()
       onRegistered(fees)
     },
   })
@@ -80,29 +74,13 @@ export function PaymentForm({ member, onRegistered }: PaymentFormProps) {
       }}
       className="space-y-5 rounded-2xl bg-white p-5 text-neutral-900"
     >
-      <fieldset>
-        <legend className="mb-2 font-medium">Medio de pago</legend>
-        <div className="grid grid-cols-3 gap-2">
-          {PAYMENT_METHODS.map(({ value, label }) => (
-            <label
-              key={value}
-              className="flex min-h-14 cursor-pointer items-center justify-center rounded-xl border-2 border-neutral-300 px-1 text-center text-sm font-bold has-checked:border-brand-orange has-checked:bg-brand-orange has-focus-visible:ring-2 has-focus-visible:ring-brand-black"
-            >
-              <input
-                type="radio"
-                name="paymentMethod"
-                className="sr-only"
-                checked={paymentMethod === value}
-                onChange={() => {
-                  setPaymentMethod(value)
-                  resetAmount()
-                }}
-              />
-              {label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <PaymentMethodField
+        value={paymentMethod}
+        onChange={(value) => {
+          setPaymentMethod(value)
+          resetAmount()
+        }}
+      />
 
       <div role="group" aria-label="Cantidad de meses" className="flex items-center justify-between gap-4">
         <span className="font-medium">Meses</span>
@@ -177,27 +155,13 @@ export function PaymentForm({ member, onRegistered }: PaymentFormProps) {
         </div>
       )}
 
-      {mutation.isError && (
-        <div role="alert" className="rounded-xl bg-red-100 p-3 text-red-800">
-          <p>{mutation.error.message}</p>
-          {isOutcomeUnknown(mutation.error) && (
-            <p className="mt-1 font-bold">
-              Antes de reintentar, revisá en la ficha si el vencimiento cambió: el pago pudo haberse registrado.
-            </p>
-          )}
-        </div>
-      )}
+      {mutation.isError && <PaymentError error={mutation.error} />}
 
       <Button type="submit" disabled={!isUpToDate || mutation.isPending}>
         {mutation.isPending ? 'Registrando…' : 'Registrar pago'}
       </Button>
     </form>
   )
-}
-
-/** Sin respuesta o con un error del servidor, no se sabe si llegó a guardar: reintentar podría cobrar dos veces. */
-function isOutcomeUnknown(error: Error) {
-  return error instanceof ApiError && (error.status === 0 || error.status >= 500)
 }
 
 type StepButtonProps = {

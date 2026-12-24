@@ -3,6 +3,7 @@ import type { Member } from '../api/members'
 import { BackLink } from '../components/BackLink'
 import { DeactivateMember } from '../components/DeactivateMember'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { FeeHistory } from '../components/FeeHistory'
 import { MemberAvatar } from '../components/MemberAvatar'
 import { MemberBadges } from '../components/MemberBadges'
 import { dueDateText } from '../lib/dueDateText'
@@ -51,6 +52,15 @@ function MemberDetail({ member }: { member: Member }) {
             Saldo pendiente: {formatMoney(billing.balance)}
           </p>
         )}
+        {billing.balance > 0 && (
+          <Link
+            to={`/socios/${member.id}/saldo`}
+            state={{ fromMember: true }}
+            className="mt-4 flex min-h-12 items-center justify-center rounded-xl border-2 border-brand-black font-bold"
+          >
+            Cobrar saldo
+          </Link>
+        )}
         <Link
           to={`/socios/${member.id}/pago`}
           state={{ fromMember: true }}
@@ -65,6 +75,8 @@ function MemberDetail({ member }: { member: Member }) {
           <strong>Registro incompleto:</strong> falta cargar el DNI.
         </p>
       )}
+
+      <FeeHistory memberId={member.id} />
 
       <section className="rounded-2xl bg-white p-5 text-neutral-900">
         <h2 className="mb-3 text-lg font-bold">Datos</h2>
