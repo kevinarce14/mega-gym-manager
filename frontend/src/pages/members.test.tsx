@@ -162,3 +162,22 @@ test('la baja pide confirmación y vuelve a la lista', async () => {
   expect(await screen.findByText('Todavía no hay socios registrados.')).toBeTruthy()
   expect(writes()).toEqual([['DELETE', '/api/members/7', null]])
 })
+
+test('si el DNI es de un socio dado de baja, ofrece reactivarlo y abre su ficha', async () => {
+  fetchMock.mockImplementation(async (url) =>
+    String(url).endsWith('/api/members')
+      ? Response.json({ detail: 'Ana Gómez está dado de baja.', inactiveMemberId: 7 }, { status: 409 })
+      : Response.json(ana),
+  )
+  renderApp('/socios/nuevo')
+
+  await userEvent.type(screen.getByLabelText('Nombre'), 'Ana')
+  await userEvent.type(screen.getByLabelText('Apellido'), 'Gómez')
+  await userEvent.type(screen.getByLabelText('Teléfono (WhatsApp)'), '1130601712')
+  await userEvent.type(screen.getByLabelText('DNI'), '30111222')
+  await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Reactivar socio' }))
+
+  expect(await screen.findByRole('heading', { name: 'Ana Gómez' })).toBeTruthy()
+  expect(writes().at(-1)).toEqual(['POST', '/api/members/7/reactivate', null])
+})

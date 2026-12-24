@@ -78,3 +78,8 @@ export function updateMember(id: number, input: MemberInput) {
 export function deactivateMember(id: number) {
   return apiRequest<void>(`/api/members/${id}`, { method: 'DELETE' })
 }
+
+/** Reactiva a un socio dado de baja, con sus datos y pagos anteriores. */
+export function reactivateMember(id: number) {
+  return apiRequest<Member>(`/api/members/${id}/reactivate`, { method: 'POST' })
+}

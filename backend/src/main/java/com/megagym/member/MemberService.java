@@ -43,8 +43,8 @@ public class MemberService {
     @Transactional
     public MemberResponse create(MemberRequest request) {
         String dni = normalizeDni(request.dni());
-        if (dni != null && repository.existsByDni(dni)) {
-            throw duplicateDni(dni);
+        if (dni != null) {
+            repository.findByDni(dni).ifPresent(MemberService::rejectDuplicateDni);
         }
 
         LocalDate joinedAt = request.joinedAt() != null ? request.joinedAt() : LocalDate.now(clock);
@@ -97,8 +97,8 @@ public class MemberService {
         Member member = findActive(id);
 
         String dni = normalizeDni(request.dni());
-        if (dni != null && repository.existsByDniAndIdNot(dni, id)) {
-            throw duplicateDni(dni);
+        if (dni != null) {
+            repository.findByDniAndIdNot(dni, id).ifPresent(MemberService::rejectDuplicateDni);
         }
 
         member.setFirstName(clean(request.firstName()));
@@ -121,6 +121,19 @@ public class MemberService {
     @Transactional
     public void deactivate(Long id) {
         findActive(id).deactivate();
+    }
+
+    /**
+     * Reactiva a un socio dado de baja, con los datos y pagos que tenía. Si ya estaba activo no hace
+     * nada: así, tocar dos veces el botón no da error (operación idempotente).
+     */
+    @Transactional
+    public MemberResponse reactivate(Long id) {
+        Member member = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un socio con id " + id + "."));
+        member.reactivate();
+        repository.flush(); // igual que en update(): para devolver updatedAt al día
+        return toResponse(member);
     }
 
     // ----------------------------------------------------------------- auxiliares
@@ -164,7 +177,10 @@ public class MemberService {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    private static DuplicateResourceException duplicateDni(String dni) {
-        return new DuplicateResourceException("Ya existe un socio con el DNI " + dni + ".");
+    private static void rejectDuplicateDni(Member existing) {
+        if (!existing.isActive()) {
+            throw new InactiveMemberException(existing);
+        }
+        throw new DuplicateResourceException("Ya existe un socio con el DNI " + existing.getDni() + ".");
     }
 }

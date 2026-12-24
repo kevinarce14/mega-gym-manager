@@ -44,7 +44,8 @@ public class MemberController {
                     + "local (11 3060-1712) y se guarda normalizado para WhatsApp (5491130601712).")
     @ApiResponse(responseCode = "201", description = "Socio creado")
     @ApiResponse(responseCode = "400", description = "Datos inválidos")
-    @ApiResponse(responseCode = "409", description = "Ya existe un socio con ese DNI")
+    @ApiResponse(responseCode = "409", description = "Ya existe un socio con ese DNI. Si está dado de baja, "
+            + "la respuesta trae inactiveMemberId para poder reactivarlo")
     public ResponseEntity<MemberResponse> create(@Valid @RequestBody MemberRequest request) {
         MemberResponse created = memberService.create(request);
         // 201 Created + cabecera Location con la URL del nuevo socio (/api/members/{id})
@@ -99,5 +100,14 @@ public class MemberController {
     public ResponseEntity<Void> deactivate(@PathVariable Long id) {
         memberService.deactivate(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/reactivate")
+    @Operation(summary = "Reactivar un socio dado de baja",
+            description = "El socio vuelve a aparecer con sus datos y su historial de pagos. Si ya estaba activo, no cambia nada.")
+    @ApiResponse(responseCode = "200", description = "Socio reactivado")
+    @ApiResponse(responseCode = "404", description = "El socio no existe")
+    public MemberResponse reactivate(@PathVariable Long id) {
+        return memberService.reactivate(id);
     }
 }
