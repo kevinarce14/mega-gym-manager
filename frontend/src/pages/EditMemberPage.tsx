@@ -18,6 +18,9 @@ export function EditMemberPage() {
     // El backend devuelve la ficha actualizada: se guarda en la caché sin volver a pedirla.
     queryClient.setQueryData(['members', 'detail', id], updated)
     void queryClient.invalidateQueries({ queryKey: ['members', 'list'] })
+    // Los recordatorios llevan el nombre y el teléfono: se descartan para no escribirle al número viejo.
+    queryClient.removeQueries({ queryKey: ['members', 'reminders'] })
+    queryClient.removeQueries({ queryKey: ['members', 'dashboard'] })
     goBack()
   }
 
