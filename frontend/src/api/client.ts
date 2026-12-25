@@ -30,6 +30,8 @@ type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   body?: unknown
   signal?: AbortSignal
+  /** El pedido se completa aunque la página se cierre o quede en segundo plano. */
+  keepalive?: boolean
 }
 
 /**
@@ -39,7 +41,7 @@ type RequestOptions = {
  * - cerrar la sesión si el backend responde que el token ya no sirve (401).
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, signal } = options
+  const { method = 'GET', body, signal, keepalive } = options
   const token = getSessionState().session?.accessToken
 
   const headers = new Headers({ Accept: 'application/json' })
@@ -53,6 +55,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
+      keepalive,
     })
   } catch (error) {
     // TanStack Query cancela las consultas que ya no hacen falta: eso no es una falla de conexión.

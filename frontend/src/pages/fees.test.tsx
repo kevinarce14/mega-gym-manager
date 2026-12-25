@@ -66,6 +66,7 @@ beforeEach(() => {
   onWrite = () => Response.json(olderFee)
   fetchMock.mockImplementation(async (url, init) => {
     if (init?.method === 'POST') return onWrite()
+    if (String(url).endsWith('/reminders')) return Response.json([])
     return Response.json(String(url).endsWith('/fees') ? [newerFee, olderFee] : ana)
   })
   clearSession()
@@ -127,8 +128,8 @@ test('anular un pago exige el motivo y actualiza la ficha', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Anular pago' }))
 
   await waitFor(() => expect(writes()).toEqual([['/api/payments/21/void', { reason: 'Socio equivocado' }]]))
-  // Además del POST, vuelve a pedir la ficha y el historial.
-  await waitFor(() => expect(fetchMock.mock.calls.length).toBe(readsBefore + 3))
+  // Además del POST, vuelve a pedir la ficha, los recordatorios y el historial.
+  await waitFor(() => expect(fetchMock.mock.calls.length).toBe(readsBefore + 4))
 })
 
 test('si no se puede anular, muestra el motivo del backend', async () => {

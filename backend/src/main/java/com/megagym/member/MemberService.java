@@ -1,11 +1,8 @@
 package com.megagym.member;
 
-import java.text.Collator;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import org.springframework.data.jpa.domain.Specification;
@@ -27,8 +24,6 @@ import com.megagym.fee.MemberBillingService;
 @Service
 @Transactional(readOnly = true)
 public class MemberService {
-
-    private static final Locale SPANISH = Locale.forLanguageTag("es-AR");
 
     private final MemberRepository repository;
     private final MemberBillingService billingService;
@@ -67,15 +62,6 @@ public class MemberService {
         if (filter.incomplete()) {
             spec = spec.and(MemberSpecifications.isIncomplete());
         }
-        // Se ordena en Java y no con ORDER BY: el orden de PostgreSQL depende de la "collation" de la
-        // base (en Docker y Neon compara bytes y manda "Álvarez" al final). El Collator en español
-        // pone Á junto a A y la Ñ entre la N y la O. Con ~200 socios, ordenar en memoria es instantáneo.
-        Collator spanish = Collator.getInstance(SPANISH);
-        spanish.setStrength(Collator.PRIMARY); // ignora tildes y mayúsculas (la Ñ sigue siendo otra letra)
-        Comparator<MemberSummary> byName = Comparator
-                .comparing(MemberSummary::lastName, spanish)
-                .thenComparing(MemberSummary::firstName, spanish);
-
         List<Member> members = repository.findAll(spec);
         Map<Long, MemberBilling> billings = billingService.of(members);
 
@@ -84,7 +70,7 @@ public class MemberService {
                 .map(member -> MemberSummary.from(member, billings.get(member.getId())))
                 .filter(member -> filter.status() == null || member.billing().status() == filter.status())
                 .filter(member -> !filter.withDebt() || member.billing().hasDebt())
-                .sorted(byName)
+                .sorted(MemberSummary.byName())
                 .toList();
     }
 
