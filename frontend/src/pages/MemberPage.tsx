@@ -6,6 +6,7 @@ import { ErrorMessage } from '../components/ErrorMessage'
 import { FeeHistory } from '../components/FeeHistory'
 import { MemberAvatar } from '../components/MemberAvatar'
 import { MemberBadges } from '../components/MemberBadges'
+import { MemberReminders } from '../components/MemberReminders'
 import { dueDateText } from '../lib/dueDateText'
 import { formatDate, formatMoney, formatPhone } from '../lib/format'
 import { useMember } from '../lib/useMember'
@@ -75,6 +76,8 @@ function MemberDetail({ member }: { member: Member }) {
           <strong>Registro incompleto:</strong> falta cargar el DNI.
         </p>
       )}
+
+      <MemberReminders memberId={member.id} />
 
       <FeeHistory memberId={member.id} />
 

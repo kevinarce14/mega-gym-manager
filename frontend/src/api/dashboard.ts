@@ -1,4 +1,5 @@
 import { apiRequest } from './client'
+import type { Reminder } from './reminders'
 
 /** Socios activos por estado. Con deuda e incompletos se superponen con el estado. */
 export type MemberCounts = {
@@ -12,6 +13,7 @@ export type MemberCounts = {
 
 export type Dashboard = {
   members: MemberCounts
+  reminders: Reminder[]
 }
 
 export function fetchDashboard(signal?: AbortSignal) {

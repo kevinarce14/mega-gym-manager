@@ -4,6 +4,7 @@ import { fetchDashboard } from '../api/dashboard'
 import { useSession } from '../auth/useSession'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { MemberCounters } from '../components/MemberCounters'
+import { TodayReminders } from '../components/TodayReminders'
 
 export function HomePage() {
   const { session } = useSession()
@@ -29,7 +30,12 @@ export function HomePage() {
         {dashboardQuery.isError && (
           <ErrorMessage error={dashboardQuery.error} onRetry={() => void dashboardQuery.refetch()} />
         )}
-        {dashboardQuery.data && <MemberCounters counts={dashboardQuery.data.members} />}
+        {dashboardQuery.data && (
+          <>
+            <MemberCounters counts={dashboardQuery.data.members} />
+            <TodayReminders reminders={dashboardQuery.data.reminders} />
+          </>
+        )}
       </div>
     </>
   )
