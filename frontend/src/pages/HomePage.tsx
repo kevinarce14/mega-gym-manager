@@ -1,9 +1,19 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
+import { fetchDashboard } from '../api/dashboard'
 import { useSession } from '../auth/useSession'
+import { ErrorMessage } from '../components/ErrorMessage'
+import { MemberCounters } from '../components/MemberCounters'
 
-/** Provisorio: el panel con contadores y recordatorios se hace en la Etapa 7. */
 export function HomePage() {
   const { session } = useSession()
+  const dashboardQuery = useQuery({
+    // Empieza con "members" para que se actualice junto con los socios al registrar o anular un pago.
+    queryKey: ['members', 'dashboard'],
+    queryFn: ({ signal }) => fetchDashboard(signal),
+    // Cada vez que se abre el inicio se piden los números de nuevo; mientras, se ven los anteriores.
+    staleTime: 0,
+  })
 
   return (
     <>
@@ -14,7 +24,13 @@ export function HomePage() {
       >
         Registrar pago
       </Link>
-      <p className="mt-6 text-neutral-400">Acá va a estar el panel con los vencimientos y recordatorios.</p>
+      <div className="mt-6">
+        {dashboardQuery.isPending && <p className="text-neutral-400">Cargando panel…</p>}
+        {dashboardQuery.isError && (
+          <ErrorMessage error={dashboardQuery.error} onRetry={() => void dashboardQuery.refetch()} />
+        )}
+        {dashboardQuery.data && <MemberCounters counts={dashboardQuery.data.members} />}
+      </div>
     </>
   )
 }

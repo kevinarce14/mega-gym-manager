@@ -44,6 +44,10 @@ beforeEach(() => {
       const total = PRICES[url.searchParams.get('paymentMethod')!] * Number(url.searchParams.get('months'))
       return Response.json({ periodStart: '2026-12-24', periodEnd: '2027-01-24', total })
     }
+    if (url.pathname === '/api/dashboard') {
+      const members = { upToDate: 0, dueSoon: 0, overdue: 1, inactive: 0, withDebt: 0, incomplete: 0 }
+      return Response.json({ members, reminders: [] })
+    }
     return Response.json(url.pathname.endsWith('/7') ? ana : [ana])
   })
   clearSession()

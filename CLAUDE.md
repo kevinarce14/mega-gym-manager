@@ -252,6 +252,7 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 
 - **Precio de Mercado Pago:** ¿es $60.000 como la transferencia? (sección 5.2). Hoy está cargado así.
 - **Pago atrasado:** ¿la nueva cuota arranca el día que paga o desde el vencimiento anterior? (sección 5.3). Hoy: el día del pago (`megagym.billing.late-fee-start: payment-date`).
+- **Cuándo un socio pasa a "Inactivo":** ¿a los 2 meses sin pagar o antes? (sección 5.4). Hoy: 2 meses (`megagym.billing.inactive-after-months`). El aviso de cuota vencida se deja de sugerir a los 10 días (`megagym.reminders.overdue-until-days`).
 - **Login con Google:** ¿tiene cuenta de Google (Gmail)? ¿Cuál quiere usar para entrar? (sección 4, "Mejoras planificadas").
 - **Pagos anteriores a diciembre de 2026:** ¿quiere pasar meses viejos del libro? Hoy no se pueden cargar, porque los precios rigen desde el 01/12/2026. Si los quiere, hay que cargar antes los precios de esa época (qué valores y desde cuándo). Definirlo antes de la Etapa 11.
 - **Usuario y contraseña de respaldo:** qué usuario quiere (hoy `ADMIN_USERNAME`).
