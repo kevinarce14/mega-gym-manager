@@ -189,7 +189,7 @@ mega-gym/
 - `GET /api/members/{id}/fees` · `POST /api/members/{id}/fees` (nueva cuota con su primer pago; admite `months` para adelantados) · `GET /api/members/{id}/fees/preview?paymentMethod=&months=&paidAt=` (calcula fechas y total sin registrar)
 - `POST /api/fees/{id}/payments` (pago a una cuota parcial) · `POST /api/payments/{id}/void`
 - `GET /api/dashboard` (contadores por estado + recordatorios del día)
-- `GET /api/reminders/today` · `POST /api/reminders` (registrar envío y devolver el link `wa.me`)
+- `GET /api/reminders/today` · `GET /api/members/{id}/reminders` (los disponibles para un socio) · `POST /api/reminders` (registrar envío y devolver el link `wa.me`)
 - `GET /api/reports/cash?month=YYYY-MM` · `GET /api/reports/debtors` · `GET /api/reports/members-movement?month=`
 - `GET/PUT /api/settings` · `GET/POST /api/prices`
 si crees que falta alguno, cualquier sugerencia es bienvenida.

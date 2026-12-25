@@ -1,5 +1,6 @@
 package com.megagym.member;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,6 +14,9 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
  * Los métodos de abajo se implementan a partir de su NOMBRE (query derivation).
  */
 public interface MemberRepository extends JpaRepository<Member, Long>, JpaSpecificationExecutor<Member> {
+
+    /** SELECT ... WHERE active = true */
+    List<Member> findByActiveTrue();
 
     /** SELECT ... WHERE id = ? AND active = true */
     Optional<Member> findByIdAndActiveTrue(Long id);
