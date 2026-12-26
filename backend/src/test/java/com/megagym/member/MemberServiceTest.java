@@ -43,6 +43,9 @@ class MemberServiceTest {
     private MemberDeactivationRepository deactivationRepository;
 
     @Mock
+    private MemberPhotoRepository photoRepository;
+
+    @Mock
     private MemberBillingService billingService;
 
     private MemberService service;
@@ -51,7 +54,7 @@ class MemberServiceTest {
     void setUp() {
         Clock fixedClock = Clock.fixed(ZonedDateTime.of(TODAY.atTime(10, 0), ZONE).toInstant(), ZONE);
         // Inyección por constructor "a mano": así de simple es testear sin Spring.
-        service = new MemberService(repository, deactivationRepository, billingService, fixedClock);
+        service = new MemberService(repository, deactivationRepository, photoRepository, billingService, fixedClock);
     }
 
     private static MemberRequest request(String phone, String dni) {

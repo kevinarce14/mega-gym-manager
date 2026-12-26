@@ -39,6 +39,9 @@ class MemberSearchTest {
     private MemberDeactivationRepository deactivationRepository;
 
     @Autowired
+    private MemberPhotoRepository photoRepository;
+
+    @Autowired
     private FeeRepository feeRepository;
 
     @Autowired
@@ -50,7 +53,7 @@ class MemberSearchTest {
     void setUp() {
         Clock clock = Clock.systemDefaultZone();
         BillingRules rules = new BillingRules(new BillingProperties(LateFeeStart.PAYMENT_DATE));
-        service = new MemberService(repository, deactivationRepository,
+        service = new MemberService(repository, deactivationRepository, photoRepository,
                 new MemberBillingService(feeRepository, rules, new SettingsService(settingsRepository), clock), clock);
 
         save("Martín", "Muñoz", "30111222");
