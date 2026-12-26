@@ -7,6 +7,7 @@ import { DebtorsReportView } from '../components/DebtorsReportView'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { MembersMovementView } from '../components/MembersMovementView'
 import { MonthPicker } from '../components/MonthPicker'
+import { PillGroup } from '../components/PillGroup'
 import { currentMonth, isMonth } from '../lib/month'
 
 const REPORTS = [
@@ -29,19 +30,7 @@ export function ReportsPage() {
   return (
     <>
       <h1 className="text-2xl font-bold">Reportes</h1>
-      <div role="group" aria-label="Elegir reporte" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-2">
-        {REPORTS.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={key === selected}
-            onClick={() => show(key, month)}
-            className={`min-h-11 shrink-0 rounded-full px-4 font-medium ${key === selected ? 'bg-brand-orange text-brand-black' : 'bg-brand-surface text-neutral-300'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <PillGroup label="Elegir reporte" items={REPORTS} selected={selected} onSelect={(key) => show(key, month)} />
 
       <div className="mt-3 space-y-4">
         {/* Los morosos son los de hoy: no dependen del mes. */}

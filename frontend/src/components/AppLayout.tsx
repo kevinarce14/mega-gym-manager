@@ -10,6 +10,11 @@ const NAV_ITEMS = [
     icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8m-7 10v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3.5a4 4 0 0 1 0 7M22 21v-2a5 5 0 0 0-4-4.9',
   },
   { to: '/reportes', label: 'Reportes', icon: 'M4 20h16M7 16v-5M12 16V5M17 16V9' },
+  {
+    to: '/configuracion',
+    label: 'Configuración',
+    icon: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M8 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+  },
 ]
 
 /** Estructura común de las pantallas: barra superior, contenido y navegación abajo, al alcance del pulgar. */
@@ -43,7 +48,7 @@ export function AppLayout() {
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `flex min-h-16 flex-col items-center justify-center gap-1 text-sm font-medium ${isActive ? 'text-brand-orange' : 'text-neutral-400'}`
+                  `flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${isActive ? 'text-brand-orange' : 'text-neutral-400'}`
                 }
               >
                 <svg
