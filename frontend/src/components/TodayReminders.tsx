@@ -21,7 +21,7 @@ export function TodayReminders({ reminders }: { reminders: Reminder[] }) {
           return (
             <li key={`${member.id}-${type}`} className="rounded-2xl bg-white p-3 text-neutral-900">
               <Link to={`/socios/${member.id}`} className="mb-3 flex items-center gap-4">
-                <MemberAvatar firstName={member.firstName} lastName={member.lastName} />
+                <MemberAvatar member={member} />
                 <span className="min-w-0 flex-1 space-y-1">
                   <span className="block text-lg leading-tight font-bold break-words">
                     {member.lastName}, {member.firstName}

@@ -1,4 +1,4 @@
-import { apiRequest } from './client'
+import { apiRequest, apiRequestBlob } from './client'
 
 export type MemberStatus = 'UP_TO_DATE' | 'DUE_SOON' | 'OVERDUE' | 'INACTIVE'
 
@@ -50,6 +50,11 @@ export function fetchMembers(filters: MemberFilters, signal?: AbortSignal) {
 
 export function fetchMember(id: string, signal?: AbortSignal) {
   return apiRequest<Member>(`/api/members/${encodeURIComponent(id)}`, { signal })
+}
+
+/** La foto como archivo en memoria. Un <img src="/api/..."> no sirve: el navegador no mandaría el token. */
+export function fetchMemberPhoto(id: number, signal?: AbortSignal) {
+  return apiRequestBlob(`/api/members/${id}/photo`, { signal })
 }
 
 /** Datos editables. Al editar se reemplazan todos: un opcional en null queda vacío. */

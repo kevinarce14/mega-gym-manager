@@ -34,17 +34,29 @@ type RequestOptions = {
   keepalive?: boolean
 }
 
+/** Llamadas que devuelven JSON (o nada, con un 204). */
+export async function apiRequest<T>(path: string, options?: RequestOptions): Promise<T> {
+  const response = await sendRequest(path, options)
+  return (response.status === 204 ? undefined : await response.json()) as T
+}
+
+/** Llamadas que devuelven un archivo, como la foto de un socio. */
+export async function apiRequestBlob(path: string, options?: RequestOptions): Promise<Blob> {
+  const response = await sendRequest(path, options, 'image/*, application/json') // JSON: los errores
+  return response.blob()
+}
+
 /**
  * Todas las llamadas a la API pasan por acá. Se ocupa de:
  * - agregar el token de la sesión,
  * - convertir los errores del backend (Problem Details) en ApiError,
  * - cerrar la sesión si el backend responde que el token ya no sirve (401).
  */
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function sendRequest(path: string, options: RequestOptions = {}, accept = 'application/json') {
   const { method = 'GET', body, signal, keepalive } = options
   const token = getSessionState().session?.accessToken
 
-  const headers = new Headers({ Accept: 'application/json' })
+  const headers = new Headers({ Accept: accept })
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (body !== undefined) headers.set('Content-Type', 'application/json')
 
@@ -63,9 +75,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     throw new ApiError(0, 'No se pudo conectar con el servidor. Revisá tu conexión a internet.')
   }
 
-  if (response.ok) {
-    return (response.status === 204 ? undefined : await response.json()) as T
-  }
+  if (response.ok) return response
 
   // Solo si se mandó un token y sigue siendo el actual: un 401 del login es "contraseña incorrecta",
   // y la respuesta tardía de una sesión anterior no tiene que cerrar la nueva.
