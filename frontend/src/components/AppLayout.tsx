@@ -9,6 +9,7 @@ const NAV_ITEMS = [
     label: 'Socios',
     icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8m-7 10v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3.5a4 4 0 0 1 0 7M22 21v-2a5 5 0 0 0-4-4.9',
   },
+  { to: '/reportes', label: 'Reportes', icon: 'M4 20h16M7 16v-5M12 16V5M17 16V9' },
 ]
 
 /** Estructura común de las pantallas: barra superior, contenido y navegación abajo, al alcance del pulgar. */

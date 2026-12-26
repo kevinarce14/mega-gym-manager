@@ -10,6 +10,7 @@ import { NewMemberPage } from './pages/NewMemberPage'
 import { PayBalancePage } from './pages/PayBalancePage'
 import { PickMemberPage } from './pages/PickMemberPage'
 import { RegisterPaymentPage } from './pages/RegisterPaymentPage'
+import { ReportsPage } from './pages/ReportsPage'
 
 /** Mapa de pantallas. Todo lo que está dentro de ProtectedRoute pide sesión. */
 export default function App() {
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="socios/:id/pago" element={<RegisterPaymentPage />} />
           <Route path="socios/:id/saldo" element={<PayBalancePage />} />
           <Route path="pagos/nuevo" element={<PickMemberPage />} />
+          <Route path="reportes" element={<ReportsPage />} />
           <Route path="socios/:id" element={<MemberPage />} />
         </Route>
       </Route>

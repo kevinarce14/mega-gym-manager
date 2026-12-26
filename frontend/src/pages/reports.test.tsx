@@ -1,0 +1,132 @@
+import { cleanup, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { clearSession, saveSession } from '../auth/session'
+import { addMonths, currentMonth, formatMonth } from '../lib/month'
+import { renderApp } from '../test/renderApp'
+
+const previous = addMonths(currentMonth(), -1)
+
+const cash = (month: string) => ({
+  month,
+  total: month === previous ? 60000 : 170000,
+  payments: month === previous ? 1 : 3,
+  byMethod: [
+    { paymentMethod: 'CASH', paymentMethodLabel: 'Efectivo', total: 110000, payments: 2 },
+    { paymentMethod: 'TRANSFER', paymentMethodLabel: 'Transferencia', total: 60000, payments: 1 },
+    { paymentMethod: 'MERCADO_PAGO', paymentMethodLabel: 'Mercado Pago', total: 0, payments: 0 },
+  ],
+})
+
+const debtor = (id: number, lastName: string, daysOverdue: number | null, balance: number) => ({
+  daysOverdue,
+  member: {
+    id,
+    firstName: 'Ana',
+    lastName,
+    incomplete: false,
+    billing: { status: 'OVERDUE', statusLabel: 'Vencido', dueDate: '2026-12-01', balance },
+  },
+})
+
+const movement = (memberId: number, lastName: string, active: boolean) => ({
+  memberId,
+  firstName: 'Luis',
+  lastName,
+  date: '2026-12-10',
+  active,
+})
+
+const fetchMock = vi.fn<typeof fetch>()
+let debtors: ReturnType<typeof debtor>[]
+
+beforeEach(() => {
+  debtors = [debtor(1, 'Gómez', 12, 35000), debtor(2, 'Pérez', null, 0), debtor(3, 'Sosa', 0, 5000)]
+  vi.stubGlobal('fetch', fetchMock)
+  fetchMock.mockReset()
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL(String(input), 'http://localhost')
+    const month = url.searchParams.get('month') ?? ''
+    if (url.pathname.endsWith('/cash')) return Response.json(cash(month))
+    if (url.pathname.endsWith('/debtors')) return Response.json({ totalBalance: 40000, debtors })
+    return Response.json({
+      month,
+      joined: [movement(4, 'Nuevo', true)],
+      returned: [],
+      left: [movement(5, 'Sefue', false)],
+    })
+  })
+  clearSession()
+  saveSession({
+    accessToken: 'token',
+    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+    username: 'admin',
+  })
+})
+
+afterEach(cleanup)
+
+const requests = () => fetchMock.mock.calls.map(([url]) => String(url))
+
+test('la caja abre en el mes actual, con el total y cada medio de pago', async () => {
+  renderApp('/reportes')
+
+  const section = within(await screen.findByRole('region', { name: 'Caja del mes' }))
+  expect(section.getByText(/170\.000/)).toBeTruthy()
+  expect(section.getByText('3 pagos')).toBeTruthy()
+  expect(section.getByText('Efectivo').parentElement?.textContent).toContain('110.000')
+  expect(section.getByText('Mercado Pago').parentElement?.textContent).toContain('0')
+  expect(requests()).toEqual([`/api/reports/cash?month=${currentMonth()}`])
+})
+
+test('se puede ir a meses anteriores, pero no al futuro', async () => {
+  renderApp('/reportes')
+  const next = await screen.findByRole<HTMLButtonElement>('button', { name: 'Mes siguiente' })
+  expect(next.disabled).toBe(true)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Mes anterior' }))
+
+  expect(await screen.findByText(formatMonth(previous))).toBeTruthy()
+  expect(await screen.findByText('1 pago', { selector: 'section > p' })).toBeTruthy()
+  expect(requests().at(-1)).toBe(`/api/reports/cash?month=${previous}`)
+  expect(next.disabled).toBe(false)
+})
+
+test('los morosos muestran el atraso y lo que deben, sin selector de mes', async () => {
+  renderApp('/reportes')
+  await userEvent.click(screen.getByRole('button', { name: 'Morosos' }))
+
+  const gomez = await screen.findByRole('link', { name: /Gómez, Ana/ })
+  expect(gomez.textContent).toContain('12 días de atraso')
+  expect(gomez.textContent).toContain('35.000')
+  const perez = screen.getByRole('link', { name: /Pérez, Ana/ })
+  expect(perez.textContent).toContain('Sin pagos registrados')
+  expect(perez.textContent).not.toContain('Debe')
+  expect(screen.getByRole('link', { name: /Sosa, Ana/ }).textContent).toContain('Cuota vigente')
+  expect(screen.getByText(/40\.000/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Mes anterior' })).toBeNull()
+})
+
+test('sin morosos, lo dice', async () => {
+  debtors = []
+  renderApp('/reportes?ver=morosos')
+
+  expect(await screen.findByText('No hay socios vencidos ni con deuda.')).toBeTruthy()
+})
+
+test('altas y bajas: solo se puede abrir la ficha de los socios activos', async () => {
+  renderApp(`/reportes?ver=movimientos&mes=${previous}`)
+
+  expect(await screen.findByRole('link', { name: 'Nuevo, Luis' })).toBeTruthy()
+  expect(screen.getByText('Sefue, Luis')).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Sefue, Luis' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Volvieron' })).toBeNull()
+  expect(requests()).toEqual([`/api/reports/members-movement?month=${previous}`])
+})
+
+test('un mes inválido o futuro en la URL usa el actual', async () => {
+  renderApp('/reportes?mes=2999-01')
+
+  await screen.findByRole('region', { name: 'Caja del mes' })
+  expect(requests()).toEqual([`/api/reports/cash?month=${currentMonth()}`])
+})
