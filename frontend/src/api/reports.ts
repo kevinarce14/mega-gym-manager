@@ -1,0 +1,50 @@
+import type { PaymentMethod } from './fees'
+import { apiRequest } from './client'
+import type { MemberSummary } from './members'
+
+/** Los meses van como "AAAA-MM". */
+export type CashReport = {
+  month: string
+  total: number
+  payments: number
+  byMethod: {
+    paymentMethod: PaymentMethod
+    paymentMethodLabel: string
+    total: number
+    payments: number
+  }[]
+}
+
+export type DebtorsReport = {
+  totalBalance: number
+  /** daysOverdue: 0 si la cuota está vigente (solo debe un saldo); null si nunca pagó. */
+  debtors: { member: MemberSummary; daysOverdue: number | null }[]
+}
+
+export type Movement = {
+  memberId: number
+  firstName: string
+  lastName: string
+  date: string
+  /** false = hoy está dado de baja, y no tiene ficha para abrir. */
+  active: boolean
+}
+
+export type MembersMovementReport = {
+  month: string
+  joined: Movement[]
+  returned: Movement[]
+  left: Movement[]
+}
+
+export function fetchCashReport(month: string, signal?: AbortSignal) {
+  return apiRequest<CashReport>(`/api/reports/cash?month=${month}`, { signal })
+}
+
+export function fetchDebtorsReport(signal?: AbortSignal) {
+  return apiRequest<DebtorsReport>('/api/reports/debtors', { signal })
+}
+
+export function fetchMembersMovement(month: string, signal?: AbortSignal) {
+  return apiRequest<MembersMovementReport>(`/api/reports/members-movement?month=${month}`, { signal })
+}

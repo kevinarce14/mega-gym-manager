@@ -30,6 +30,9 @@ import com.megagym.fee.MemberBillingService;
 import com.megagym.member.Member;
 import com.megagym.member.MemberRepository;
 import com.megagym.price.PaymentMethod;
+import com.megagym.settings.SettingsRepository;
+import com.megagym.settings.SettingsService;
+import com.megagym.settings.TestSettings;
 
 /** Recordatorios contra PostgreSQL real. "Hoy" es el 15/03/2027 a las 22 (en UTC ya es 16). */
 @DataJpaTest
@@ -49,17 +52,20 @@ class ReminderServiceTest {
     @Autowired
     private ReminderLogRepository logRepository;
 
+    @Autowired
+    private SettingsRepository settingsRepository;
+
     private ReminderService service;
 
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(TODAY.atTime(22, 0).atZone(ZONE).toInstant(), ZONE);
-        BillingRules billingRules = new BillingRules(new BillingProperties(LateFeeStart.PAYMENT_DATE, 3, 2));
-        ReminderProperties properties = new ReminderProperties("MEGA GYM", 3, 3, 10,
-                new ReminderProperties.Templates("{nombre} vence {fecha}", "{nombre} hoy", "{nombre} venció", "{saldo}"));
-        service = new ReminderService(memberRepository, new MemberBillingService(feeRepository, billingRules, clock),
-                logRepository, new ReminderRules(properties), new ReminderMessages(properties),
-                new WhatsAppLinkSender(), clock);
+        BillingRules billingRules = new BillingRules(new BillingProperties(LateFeeStart.PAYMENT_DATE));
+        SettingsService settingsService = new SettingsService(settingsRepository);
+        settingsService.update(TestSettings.data());
+        service = new ReminderService(memberRepository,
+                new MemberBillingService(feeRepository, billingRules, settingsService, clock), logRepository,
+                new ReminderRules(), new ReminderMessages(), new WhatsAppLinkSender(), settingsService, clock);
     }
 
     private Member member(String lastName, LocalDate dueDate) {

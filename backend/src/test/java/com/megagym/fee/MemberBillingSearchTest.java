@@ -21,11 +21,14 @@ import org.springframework.context.annotation.Import;
 
 import com.megagym.TestcontainersConfiguration;
 import com.megagym.member.Member;
+import com.megagym.member.MemberDeactivationRepository;
 import com.megagym.member.MemberFilter;
 import com.megagym.member.MemberRepository;
 import com.megagym.member.MemberService;
 import com.megagym.member.MemberSummary;
 import com.megagym.price.PaymentMethod;
+import com.megagym.settings.SettingsRepository;
+import com.megagym.settings.SettingsService;
 
 import jakarta.persistence.EntityManager;
 
@@ -42,7 +45,13 @@ class MemberBillingSearchTest {
     private MemberRepository memberRepository;
 
     @Autowired
+    private MemberDeactivationRepository deactivationRepository;
+
+    @Autowired
     private FeeRepository feeRepository;
+
+    @Autowired
+    private SettingsRepository settingsRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -52,8 +61,9 @@ class MemberBillingSearchTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(TODAY.atTime(10, 0).atZone(ZONE).toInstant(), ZONE);
-        BillingRules rules = new BillingRules(new BillingProperties(LateFeeStart.PAYMENT_DATE, 3, 2));
-        service = new MemberService(memberRepository, new MemberBillingService(feeRepository, rules, clock), clock);
+        BillingRules rules = new BillingRules(new BillingProperties(LateFeeStart.PAYMENT_DATE));
+        service = new MemberService(memberRepository, deactivationRepository,
+                new MemberBillingService(feeRepository, rules, new SettingsService(settingsRepository), clock), clock);
 
         fee(member("Aldia"), LocalDate.of(2027, 4, 1), "55000");
         fee(member("Porvencer"), LocalDate.of(2027, 3, 17), "55000");
@@ -137,14 +147,14 @@ class MemberBillingSearchTest {
     }
 
     @Test
-    void laListaHaceTresConsultasSinImportarCuantosSociosHaya() {
+    void laListaHaceCuatroConsultasSinImportarCuantosSociosHaya() {
         Statistics statistics = entityManager.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
         statistics.setStatisticsEnabled(true);
         statistics.clear();
 
         assertThat(lastNames(null, false)).hasSize(6);
 
-        assertThat(statistics.getPrepareStatementCount()).isEqualTo(3); // socios, vencimientos y saldos
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(4); // socios, vencimientos, saldos y configuración
         statistics.setStatisticsEnabled(false);
     }
 }

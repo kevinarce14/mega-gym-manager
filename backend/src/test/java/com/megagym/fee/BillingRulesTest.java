@@ -12,6 +12,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.megagym.common.exception.BusinessRuleException;
+import com.megagym.settings.Settings;
+import com.megagym.settings.TestSettings;
 
 /** Test unitario puro: sin Spring, sin base y sin mocks. Las fechas van como AAAA-MM-DD. */
 class BillingRulesTest {
@@ -19,7 +21,7 @@ class BillingRulesTest {
     private final BillingRules rules = rulesWith(LateFeeStart.PAYMENT_DATE);
 
     private static BillingRules rulesWith(LateFeeStart lateFeeStart) {
-        return new BillingRules(new BillingProperties(lateFeeStart, 3, 2));
+        return new BillingRules(new BillingProperties(lateFeeStart));
     }
 
     private static FeePeriod period(String start, String end) {
@@ -132,7 +134,7 @@ class BillingRulesTest {
                 "2027-06-16, INACTIVE"    // más de 2 meses
         })
         void segunElVencimiento(LocalDate today, MemberStatus expected) {
-            assertThat(rules.statusOf(LocalDate.of(2027, 4, 15), JOINED, today)).isEqualTo(expected);
+            assertThat(rules.statusOf(LocalDate.of(2027, 4, 15), JOINED, today, TestSettings.settings())).isEqualTo(expected);
         }
 
         @ParameterizedTest(name = "alta 2027-01-15 sin pagos, hoy {0} -> {1}")
@@ -142,16 +144,16 @@ class BillingRulesTest {
                 "2027-03-16, INACTIVE"
         })
         void siNuncaPagoCuentaDesdeElAlta(LocalDate today, MemberStatus expected) {
-            assertThat(rules.statusOf(null, JOINED, today)).isEqualTo(expected);
+            assertThat(rules.statusOf(null, JOINED, today, TestSettings.settings())).isEqualTo(expected);
         }
 
         @Test
         void usaLosUmbralesConfigurados() {
-            BillingRules custom = new BillingRules(new BillingProperties(LateFeeStart.PAYMENT_DATE, 7, 1));
+            Settings custom = TestSettings.settings(7, 1);
             LocalDate dueDate = LocalDate.of(2027, 4, 15);
 
-            assertThat(custom.statusOf(dueDate, JOINED, LocalDate.of(2027, 4, 8))).isEqualTo(MemberStatus.DUE_SOON);
-            assertThat(custom.statusOf(dueDate, JOINED, LocalDate.of(2027, 5, 16))).isEqualTo(MemberStatus.INACTIVE);
+            assertThat(rules.statusOf(dueDate, JOINED, LocalDate.of(2027, 4, 8), custom)).isEqualTo(MemberStatus.DUE_SOON);
+            assertThat(rules.statusOf(dueDate, JOINED, LocalDate.of(2027, 5, 16), custom)).isEqualTo(MemberStatus.INACTIVE);
         }
     }
 }

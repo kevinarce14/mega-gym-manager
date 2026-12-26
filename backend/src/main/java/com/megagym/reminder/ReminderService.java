@@ -21,6 +21,8 @@ import com.megagym.member.Member;
 import com.megagym.member.MemberRepository;
 import com.megagym.member.MemberSummary;
 import com.megagym.reminder.ReminderRules.Suggestion;
+import com.megagym.settings.Settings;
+import com.megagym.settings.SettingsService;
 
 /** Recordatorios de vencimientos y saldos (sección 5.5 de CLAUDE.md). */
 @Service
@@ -33,17 +35,19 @@ public class ReminderService {
     private final ReminderRules rules;
     private final ReminderMessages messages;
     private final ReminderSender sender;
+    private final SettingsService settingsService;
     private final Clock clock;
 
     public ReminderService(MemberRepository memberRepository, MemberBillingService billingService,
             ReminderLogRepository logRepository, ReminderRules rules, ReminderMessages messages,
-            ReminderSender sender, Clock clock) {
+            ReminderSender sender, SettingsService settingsService, Clock clock) {
         this.memberRepository = memberRepository;
         this.billingService = billingService;
         this.logRepository = logRepository;
         this.rules = rules;
         this.messages = messages;
         this.sender = sender;
+        this.settingsService = settingsService;
         this.clock = clock;
     }
 
@@ -56,9 +60,10 @@ public class ReminderService {
         List<Member> members = memberRepository.findByActiveTrue();
         Map<Long, MemberBilling> billings = billingService.of(members);
 
+        Settings settings = settingsService.current();
         Map<Member, Suggestion> suggestions = new HashMap<>();
         for (Member member : members) {
-            rules.suggestionFor(billings.get(member.getId()).dueDate(), today)
+            rules.suggestionFor(billings.get(member.getId()).dueDate(), today, settings)
                     .ifPresent(suggestion -> suggestions.put(member, suggestion));
         }
         if (suggestions.isEmpty()) {
@@ -124,7 +129,7 @@ public class ReminderService {
     }
 
     private ReminderResponse toResponse(Member member, MemberBilling billing, ReminderType type, boolean sentToday) {
-        String message = messages.textFor(type, member.getFirstName(), billing);
+        String message = messages.textFor(type, member.getFirstName(), billing, settingsService.current());
         return new ReminderResponse(MemberSummary.from(member, billing), type, type.label(), message,
                 sender.linkFor(member.getPhone(), message).orElse(null), sentToday);
     }

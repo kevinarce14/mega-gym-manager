@@ -21,6 +21,8 @@ import com.megagym.fee.BillingRules;
 import com.megagym.fee.FeeRepository;
 import com.megagym.fee.LateFeeStart;
 import com.megagym.fee.MemberBillingService;
+import com.megagym.settings.SettingsRepository;
+import com.megagym.settings.SettingsService;
 
 /**
  * Búsqueda de socios contra PostgreSQL real: depende de unaccent(), que un mock no puede simular.
@@ -34,15 +36,22 @@ class MemberSearchTest {
     private MemberRepository repository;
 
     @Autowired
+    private MemberDeactivationRepository deactivationRepository;
+
+    @Autowired
     private FeeRepository feeRepository;
+
+    @Autowired
+    private SettingsRepository settingsRepository;
 
     private MemberService service;
 
     @BeforeEach
     void setUp() {
         Clock clock = Clock.systemDefaultZone();
-        BillingRules rules = new BillingRules(new BillingProperties(LateFeeStart.PAYMENT_DATE, 3, 2));
-        service = new MemberService(repository, new MemberBillingService(feeRepository, rules, clock), clock);
+        BillingRules rules = new BillingRules(new BillingProperties(LateFeeStart.PAYMENT_DATE));
+        service = new MemberService(repository, deactivationRepository,
+                new MemberBillingService(feeRepository, rules, new SettingsService(settingsRepository), clock), clock);
 
         save("Martín", "Muñoz", "30111222");
         save("Juan Carlos", "Pérez", "28999888");

@@ -26,11 +26,14 @@ import com.megagym.fee.MemberBillingService;
 public class MemberService {
 
     private final MemberRepository repository;
+    private final MemberDeactivationRepository deactivationRepository;
     private final MemberBillingService billingService;
     private final Clock clock;
 
-    public MemberService(MemberRepository repository, MemberBillingService billingService, Clock clock) {
+    public MemberService(MemberRepository repository, MemberDeactivationRepository deactivationRepository,
+            MemberBillingService billingService, Clock clock) {
         this.repository = repository;
+        this.deactivationRepository = deactivationRepository;
         this.billingService = billingService;
         this.clock = clock;
     }
@@ -106,7 +109,9 @@ public class MemberService {
     /** Baja lógica: el socio deja de aparecer, pero sus cuotas y pagos se conservan. */
     @Transactional
     public void deactivate(Long id) {
-        findActive(id).deactivate();
+        Member member = findActive(id);
+        member.deactivate();
+        deactivationRepository.save(new MemberDeactivation(member, LocalDate.now(clock)));
     }
 
     /**
@@ -118,6 +123,8 @@ public class MemberService {
         Member member = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un socio con id " + id + "."));
         member.reactivate();
+        deactivationRepository.findByMemberIdAndReactivatedOnIsNull(id)
+                .ifPresent(deactivation -> deactivation.reactivatedOn(LocalDate.now(clock)));
         repository.flush(); // igual que en update(): para devolver updatedAt al día
         return toResponse(member);
     }

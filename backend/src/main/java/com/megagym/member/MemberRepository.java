@@ -1,5 +1,6 @@
 package com.megagym.member;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,6 +18,9 @@ public interface MemberRepository extends JpaRepository<Member, Long>, JpaSpecif
 
     /** SELECT ... WHERE active = true */
     List<Member> findByActiveTrue();
+
+    /** Socios dados de alta entre dos fechas (inclusive), activos o no. */
+    List<Member> findByJoinedAtBetween(LocalDate from, LocalDate to);
 
     /** SELECT ... WHERE id = ? AND active = true */
     Optional<Member> findByIdAndActiveTrue(Long id);
