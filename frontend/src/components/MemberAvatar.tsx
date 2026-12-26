@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { fetchMemberPhoto, type MemberSummary } from '../api/members'
+import { BlobImage } from './BlobImage'
 
 type MemberAvatarProps = {
   member: Pick<MemberSummary, 'id' | 'firstName' | 'lastName' | 'hasPhoto'>
@@ -50,20 +51,7 @@ function MemberPhoto({ memberId }: { memberId: number }) {
 
   return (
     <span ref={watchPosition} className="absolute inset-0">
-      {photo && <BlobImage blob={photo} />}
+      {photo && <BlobImage blob={photo} className="size-full object-cover" />}
     </span>
   )
-}
-
-/** Muestra una imagen que está en memoria, con una URL temporal que se libera al dejar de usarla. */
-function BlobImage({ blob }: { blob: Blob }) {
-  const showBlob = useCallback(
-    (image: HTMLImageElement) => {
-      const url = URL.createObjectURL(blob)
-      image.src = url
-      return () => URL.revokeObjectURL(url)
-    },
-    [blob],
-  )
-  return <img ref={showBlob} alt="" className="size-full object-cover" />
 }

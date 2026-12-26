@@ -28,6 +28,7 @@ export class ApiError extends Error {
 
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  /** Se manda como JSON, salvo que sea un FormData (archivos). */
   body?: unknown
   signal?: AbortSignal
   /** El pedido se completa aunque la página se cierre o quede en segundo plano. */
@@ -58,14 +59,16 @@ async function sendRequest(path: string, options: RequestOptions = {}, accept = 
 
   const headers = new Headers({ Accept: accept })
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  if (body !== undefined) headers.set('Content-Type', 'application/json')
+  // Con un FormData, el Content-Type lo pone el navegador: lleva el separador entre las partes.
+  const isForm = body instanceof FormData
+  if (body !== undefined && !isForm) headers.set('Content-Type', 'application/json')
 
   let response: Response
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: isForm ? body : body === undefined ? undefined : JSON.stringify(body),
       signal,
       keepalive,
     })

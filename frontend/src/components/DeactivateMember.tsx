@@ -1,17 +1,23 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { deactivateMember, type Member } from '../api/members'
+import { deactivateMember, deleteMemberPhoto, type Member } from '../api/members'
 import { useGoBack } from '../lib/useGoBack'
 
 /** Botón "Dar de baja" con confirmación: es fácil tocarlo sin querer en el celular. */
 export function DeactivateMember({ member }: { member: Member }) {
   const [isConfirming, setIsConfirming] = useState(false)
+  const [deletePhoto, setDeletePhoto] = useState(false)
   const queryClient = useQueryClient()
   const goBack = useGoBack('/socios')
 
   const mutation = useMutation({
-    mutationFn: () => deactivateMember(member.id),
+    mutationFn: async () => {
+      // Primero la foto: si algo falla, el socio sigue en la lista y se puede reintentar.
+      if (deletePhoto) await deleteMemberPhoto(member.id)
+      await deactivateMember(member.id)
+    },
     onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['member-photo', member.id] })
       void queryClient.invalidateQueries({ queryKey: ['members', 'list'] })
       goBack()
     },
@@ -40,6 +46,17 @@ export function DeactivateMember({ member }: { member: Member }) {
           ? 'Si vuelve, registralo con el mismo DNI y vas a poder reactivarlo.'
           : 'No tiene DNI cargado: si vuelve, no vas a poder reactivarlo. Conviene cargárselo antes.'}
       </p>
+      {member.hasPhoto && (
+        <label className="mt-3 flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            checked={deletePhoto}
+            onChange={(event) => setDeletePhoto(event.target.checked)}
+            className="size-6 shrink-0 accent-brand-orange"
+          />
+          Borrar también su foto
+        </label>
+      )}
       {mutation.isError && (
         <p role="alert" className="mt-3 rounded-xl bg-red-100 p-3 text-red-800">
           {mutation.error.message}
