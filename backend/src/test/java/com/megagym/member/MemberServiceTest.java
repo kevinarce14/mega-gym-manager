@@ -3,6 +3,7 @@ package com.megagym.member;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -39,6 +40,9 @@ class MemberServiceTest {
     private MemberRepository repository;
 
     @Mock
+    private MemberDeactivationRepository deactivationRepository;
+
+    @Mock
     private MemberBillingService billingService;
 
     private MemberService service;
@@ -47,7 +51,7 @@ class MemberServiceTest {
     void setUp() {
         Clock fixedClock = Clock.fixed(ZonedDateTime.of(TODAY.atTime(10, 0), ZONE).toInstant(), ZONE);
         // Inyección por constructor "a mano": así de simple es testear sin Spring.
-        service = new MemberService(repository, billingService, fixedClock);
+        service = new MemberService(repository, deactivationRepository, billingService, fixedClock);
     }
 
     private static MemberRequest request(String phone, String dni) {
@@ -192,9 +196,13 @@ class MemberServiceTest {
     void reactivateVuelveAActivarAlSocioConSusDatos() {
         Member member = existingMember();
         member.deactivate();
+        MemberDeactivation deactivation = new MemberDeactivation(member, TODAY.minusMonths(2));
         when(repository.findById(1L)).thenReturn(Optional.of(member));
+        when(deactivationRepository.findByMemberIdAndReactivatedOnIsNull(1L)).thenReturn(Optional.of(deactivation));
 
         MemberResponse response = service.reactivate(1L);
+
+        assertThat(deactivation.getReactivatedOn()).isEqualTo(TODAY);
 
         assertThat(response.active()).isTrue();
         assertThat(response.dni()).isEqualTo("30111222");
@@ -216,6 +224,7 @@ class MemberServiceTest {
         service.deactivate(1L);
 
         assertThat(member.isActive()).isFalse();
+        verify(deactivationRepository).save(argThat(saved -> saved.getMember() == member && TODAY.equals(saved.getDeactivatedOn())));
         verify(repository, never()).delete(any(Member.class)); // nunca se borra la fila
     }
 }

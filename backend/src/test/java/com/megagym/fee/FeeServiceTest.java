@@ -58,7 +58,7 @@ class FeeServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(TODAY.atTime(10, 0).atZone(ZONE).toInstant(), ZONE);
-        BillingRules rules = new BillingRules(new BillingProperties(LateFeeStart.PAYMENT_DATE, 3, 2));
+        BillingRules rules = new BillingRules(new BillingProperties(LateFeeStart.PAYMENT_DATE));
         service = new FeeService(feeRepository, memberRepository, priceService, rules, clock);
     }
 

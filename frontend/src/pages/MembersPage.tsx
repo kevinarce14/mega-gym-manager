@@ -5,6 +5,7 @@ import { fetchMembers, type MemberFilters } from '../api/members'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { MemberList } from '../components/MemberList'
 import { MemberSearchInput } from '../components/MemberSearchInput'
+import { PillGroup } from '../components/PillGroup'
 import { useDebouncedValue } from '../lib/useDebouncedValue'
 
 const FILTERS: { key: string; label: string; params: MemberFilters }[] = [
@@ -59,19 +60,7 @@ export function MembersPage() {
 
       <MemberSearchInput value={search} onChange={setSearch} />
 
-      <div role="group" aria-label="Filtrar por estado" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-2">
-        {FILTERS.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={key === filter.key}
-            onClick={() => setFilterKey(key)}
-            className={`min-h-11 shrink-0 rounded-full px-4 font-medium ${key === filter.key ? 'bg-brand-orange text-brand-black' : 'bg-brand-surface text-neutral-300'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <PillGroup label="Filtrar por estado" items={FILTERS} selected={filter.key} onSelect={setFilterKey} />
 
       <div className="mt-3">
         {membersQuery.isPending && <p className="text-neutral-400">Cargando socios…</p>}

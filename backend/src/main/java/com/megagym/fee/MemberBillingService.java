@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.megagym.member.Member;
+import com.megagym.settings.Settings;
+import com.megagym.settings.SettingsService;
 
 /** Calcula estado, vencimiento y saldo de los socios (sección 5.4 de CLAUDE.md). */
 @Service
@@ -21,11 +23,14 @@ public class MemberBillingService {
 
     private final FeeRepository feeRepository;
     private final BillingRules billingRules;
+    private final SettingsService settingsService;
     private final Clock clock;
 
-    public MemberBillingService(FeeRepository feeRepository, BillingRules billingRules, Clock clock) {
+    public MemberBillingService(FeeRepository feeRepository, BillingRules billingRules,
+            SettingsService settingsService, Clock clock) {
         this.feeRepository = feeRepository;
         this.billingRules = billingRules;
+        this.settingsService = settingsService;
         this.clock = clock;
     }
 
@@ -34,7 +39,7 @@ public class MemberBillingService {
     }
 
     /**
-     * Situación de varios socios, por id. Hace dos consultas en total, sean 5 socios o 200:
+     * Situación de varios socios, por id. Hace tres consultas en total, sean 5 socios o 200:
      * consultar socio por socio sería el problema N+1.
      */
     public Map<Long, MemberBilling> of(Collection<Member> members) {
@@ -52,14 +57,16 @@ public class MemberBillingService {
                         Collectors.reducing(BigDecimal.ZERO, Fee::balance, BigDecimal::add)));
 
         LocalDate today = LocalDate.now(clock);
-        return members.stream().collect(Collectors.toMap(Member::getId, billingOf(dueDates, balances, today)));
+        Settings settings = settingsService.current();
+        return members.stream()
+                .collect(Collectors.toMap(Member::getId, billingOf(dueDates, balances, today, settings)));
     }
 
     private Function<Member, MemberBilling> billingOf(
-            Map<Long, LocalDate> dueDates, Map<Long, BigDecimal> balances, LocalDate today) {
+            Map<Long, LocalDate> dueDates, Map<Long, BigDecimal> balances, LocalDate today, Settings settings) {
         return member -> {
             LocalDate dueDate = dueDates.get(member.getId());
-            MemberStatus status = billingRules.statusOf(dueDate, member.getJoinedAt(), today);
+            MemberStatus status = billingRules.statusOf(dueDate, member.getJoinedAt(), today, settings);
             return new MemberBilling(status, status.label(), dueDate,
                     balances.getOrDefault(member.getId(), BigDecimal.ZERO));
         };

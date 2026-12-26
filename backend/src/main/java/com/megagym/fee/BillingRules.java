@@ -7,6 +7,7 @@ import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 
 import com.megagym.common.exception.BusinessRuleException;
+import com.megagym.settings.Settings;
 
 /**
  * Reglas de fechas de las cuotas y estado del socio (secciones 5.3 y 5.4 de CLAUDE.md).
@@ -48,14 +49,15 @@ public class BillingRules {
      *
      * @param lastDueDate vencimiento de la última cuota; null si nunca pagó
      * @param joinedAt    fecha de alta: si nunca pagó, se cuenta desde acá
+     * @param settings    umbrales de "por vencer" e "inactivo"
      */
-    public MemberStatus statusOf(LocalDate lastDueDate, LocalDate joinedAt, LocalDate today) {
+    public MemberStatus statusOf(LocalDate lastDueDate, LocalDate joinedAt, LocalDate today, Settings settings) {
         if (lastDueDate != null && !today.isAfter(lastDueDate)) {
-            boolean dueSoon = !today.plusDays(properties.dueSoonDays()).isBefore(lastDueDate);
+            boolean dueSoon = !today.plusDays(settings.getDueSoonDays()).isBefore(lastDueDate);
             return dueSoon ? MemberStatus.DUE_SOON : MemberStatus.UP_TO_DATE;
         }
         LocalDate withoutFeeSince = lastDueDate != null ? lastDueDate : joinedAt;
-        boolean inactive = today.isAfter(withoutFeeSince.plusMonths(properties.inactiveAfterMonths()));
+        boolean inactive = today.isAfter(withoutFeeSince.plusMonths(settings.getInactiveAfterMonths()));
         return inactive ? MemberStatus.INACTIVE : MemberStatus.OVERDUE;
     }
 
