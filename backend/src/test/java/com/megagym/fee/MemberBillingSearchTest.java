@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Import;
 
 import com.megagym.TestcontainersConfiguration;
 import com.megagym.member.Member;
+import com.megagym.member.MemberDeactivationRepository;
 import com.megagym.member.MemberFilter;
 import com.megagym.member.MemberRepository;
 import com.megagym.member.MemberService;
@@ -42,6 +43,9 @@ class MemberBillingSearchTest {
     private MemberRepository memberRepository;
 
     @Autowired
+    private MemberDeactivationRepository deactivationRepository;
+
+    @Autowired
     private FeeRepository feeRepository;
 
     @Autowired
@@ -53,7 +57,8 @@ class MemberBillingSearchTest {
     void setUp() {
         Clock clock = Clock.fixed(TODAY.atTime(10, 0).atZone(ZONE).toInstant(), ZONE);
         BillingRules rules = new BillingRules(new BillingProperties(LateFeeStart.PAYMENT_DATE, 3, 2));
-        service = new MemberService(memberRepository, new MemberBillingService(feeRepository, rules, clock), clock);
+        service = new MemberService(memberRepository, deactivationRepository,
+                new MemberBillingService(feeRepository, rules, clock), clock);
 
         fee(member("Aldia"), LocalDate.of(2027, 4, 1), "55000");
         fee(member("Porvencer"), LocalDate.of(2027, 3, 17), "55000");
