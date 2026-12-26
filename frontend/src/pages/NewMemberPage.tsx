@@ -2,15 +2,20 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError } from '../api/client'
-import { createMember, reactivateMember, type Member, type MemberInput } from '../api/members'
+import { reactivateMember, type Member, type MemberInput } from '../api/members'
 import { BackLink } from '../components/BackLink'
 import { MemberForm } from '../components/MemberForm'
+import type { PhotoChange } from '../components/PhotoField'
+import { useSaveMember } from '../lib/useSaveMember'
 
 export function NewMemberPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   // Si el DNI es de un socio dado de baja, su id: se ofrece reactivarlo.
   const [inactiveMemberId, setInactiveMemberId] = useState<number>()
+  // Ya quedó registrado pero falló la foto: al reintentar se edita, para no registrarlo dos veces.
+  const [created, setCreated] = useState<Member>()
+  const { saveMember, savePhoto } = useSaveMember()
 
   function openPayment(member: Member) {
     queryClient.setQueryData(['members', 'detail', String(member.id)], member)
@@ -23,11 +28,13 @@ export function NewMemberPage() {
 
   const reactivation = useMutation({ mutationFn: reactivateMember, onSuccess: openPayment })
 
-  async function handleSubmit(input: MemberInput) {
+  async function handleSubmit(input: MemberInput, photo: PhotoChange) {
     setInactiveMemberId(undefined)
     reactivation.reset()
     try {
-      openPayment(await createMember(input))
+      const member = await saveMember(created?.id, input)
+      setCreated(member)
+      openPayment(await savePhoto(member, photo))
     } catch (error) {
       if (error instanceof ApiError) setInactiveMemberId(error.inactiveMemberId)
       throw error // el formulario muestra el mensaje
@@ -42,7 +49,15 @@ export function NewMemberPage() {
         submitLabel="Registrar socio"
         onSubmit={handleSubmit}
         errorAction={
-          inactiveMemberId !== undefined && (
+          created ? (
+            <button
+              type="button"
+              onClick={() => openPayment(created)}
+              className="mt-3 min-h-12 w-full rounded-xl bg-brand-black font-bold text-white"
+            >
+              Seguir sin la foto
+            </button>
+          ) : inactiveMemberId !== undefined && (
             <>
               <p className="mt-2">
                 Al reactivarlo recupera sus datos y pagos anteriores. Después revisá si cambió el teléfono.

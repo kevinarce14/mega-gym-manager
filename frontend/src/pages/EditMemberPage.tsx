@@ -1,26 +1,21 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
-import { updateMember, type MemberInput } from '../api/members'
+import type { MemberInput } from '../api/members'
 import { BackLink } from '../components/BackLink'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { MemberForm } from '../components/MemberForm'
+import type { PhotoChange } from '../components/PhotoField'
 import { useGoBack } from '../lib/useGoBack'
 import { useMember } from '../lib/useMember'
+import { useSaveMember } from '../lib/useSaveMember'
 
 export function EditMemberPage() {
   const { id = '' } = useParams()
   const memberQuery = useMember(id)
-  const queryClient = useQueryClient()
+  const { saveMember, savePhoto } = useSaveMember()
   const goBack = useGoBack(`/socios/${id}`)
 
-  async function handleSubmit(input: MemberInput) {
-    const updated = await updateMember(Number(id), input)
-    // El backend devuelve la ficha actualizada: se guarda en la caché sin volver a pedirla.
-    queryClient.setQueryData(['members', 'detail', id], updated)
-    void queryClient.invalidateQueries({ queryKey: ['members', 'list'] })
-    // Los recordatorios llevan el nombre y el teléfono: se descartan para no escribirle al número viejo.
-    queryClient.removeQueries({ queryKey: ['members', 'reminders'] })
-    queryClient.removeQueries({ queryKey: ['members', 'dashboard'] })
+  async function handleSubmit(input: MemberInput, photo: PhotoChange) {
+    await savePhoto(await saveMember(Number(id), input), photo)
     goBack()
   }
 

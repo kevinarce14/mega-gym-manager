@@ -27,13 +27,15 @@ public class MemberService {
 
     private final MemberRepository repository;
     private final MemberDeactivationRepository deactivationRepository;
+    private final MemberPhotoRepository photoRepository;
     private final MemberBillingService billingService;
     private final Clock clock;
 
     public MemberService(MemberRepository repository, MemberDeactivationRepository deactivationRepository,
-            MemberBillingService billingService, Clock clock) {
+            MemberPhotoRepository photoRepository, MemberBillingService billingService, Clock clock) {
         this.repository = repository;
         this.deactivationRepository = deactivationRepository;
+        this.photoRepository = photoRepository;
         this.billingService = billingService;
         this.clock = clock;
     }
@@ -97,6 +99,10 @@ public class MemberService {
             member.setJoinedAt(request.joinedAt());
         }
         applyOptionalFields(member, request, dni);
+        if (member.isHasPhoto() && !member.isPhotoConsent()) { // retiró su consentimiento: la foto no se puede conservar
+            photoRepository.deleteById(id);
+            member.setHasPhoto(false);
+        }
 
         // No hace falta repository.save(): la entidad está "administrada" por JPA dentro de la
         // transacción, y Hibernate detecta los cambios y hace el UPDATE solo (dirty checking).

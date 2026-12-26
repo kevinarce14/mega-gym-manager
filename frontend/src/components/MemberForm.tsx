@@ -6,6 +6,7 @@ import { ApiError } from '../api/client'
 import type { Member, MemberInput } from '../api/members'
 import { formatPhone, todayIso } from '../lib/format'
 import { Button } from './Button'
+import { PhotoField, type PhotoChange } from './PhotoField'
 import { TextAreaField, TextField } from './TextField'
 
 // Mismas reglas que MemberRequest en el backend. El formato del teléfono lo valida solo el backend,
@@ -38,13 +39,15 @@ type MemberFormProps = {
   member?: Member
   submitLabel: string
   /** Guarda los datos. Si falla, el formulario muestra el error y conserva lo escrito. */
-  onSubmit: (input: MemberInput) => Promise<void>
+  onSubmit: (input: MemberInput, photo: PhotoChange) => Promise<void>
   /** Contenido extra debajo del mensaje de error, por ejemplo un botón para resolverlo. */
   errorAction?: ReactNode
 }
 
 export function MemberForm({ member, submitLabel, onSubmit, errorAction }: MemberFormProps) {
   const [showMore, setShowMore] = useState(Boolean(member))
+  const [photoConsent, setPhotoConsent] = useState(member?.photoConsent ?? false)
+  const [photo, setPhoto] = useState<PhotoChange>()
   const {
     register,
     handleSubmit,
@@ -66,16 +69,16 @@ export function MemberForm({ member, submitLabel, onSubmit, errorAction }: Membe
 
   async function save(values: MemberFormValues) {
     try {
-      await onSubmit({
+      const input = {
         ...values,
         dni: values.dni.trim() || null,
         birthDate: values.birthDate || null,
         email: values.email || null,
         joinedAt: values.joinedAt || null,
         notes: values.notes.trim() || null,
-        // Todavía no está en el formulario (Etapa 9). Hay que reenviarlo para no perderlo al editar.
-        photoConsent: member?.photoConsent ?? false,
-      })
+        photoConsent,
+      }
+      await onSubmit(input, photo)
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
       setError('root', { message: error.message })
@@ -118,6 +121,14 @@ export function MemberForm({ member, submitLabel, onSubmit, errorAction }: Membe
         {...register('phone')}
       />
 
+      <PhotoField
+        member={member}
+        consent={photoConsent}
+        onConsentChange={setPhotoConsent}
+        change={photo}
+        onChange={setPhoto}
+      />
+
       <details open={showMore} onToggle={(event) => setShowMore(event.currentTarget.open)}>
         <summary className="min-h-11 cursor-pointer py-2 font-bold">Más datos (opcionales)</summary>
         <div className="space-y-4 pt-2">
@@ -154,7 +165,8 @@ export function MemberForm({ member, submitLabel, onSubmit, errorAction }: Membe
       </details>
 
       <p className="text-sm text-neutral-600">
-        Avisale al socio que sus datos se usan solo para administrar su cuota y enviarle recordatorios.
+        Avisale al socio que sus datos se usan solo para administrar su cuota y enviarle recordatorios, y la foto,
+        para reconocerlo.
       </p>
 
       {/* Junto al botón: es donde está mirando quien acaba de tocarlo. */}
