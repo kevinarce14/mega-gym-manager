@@ -9,12 +9,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.megagym.reminder.ReminderRules.Suggestion;
+import com.megagym.settings.TestSettings;
 
 class ReminderRulesTest {
 
     private static final LocalDate DUE_DATE = LocalDate.of(2027, 3, 15);
 
-    private final ReminderRules rules = new ReminderRules(new ReminderProperties("MEGA GYM", 3, 3, 10, null));
+    private final ReminderRules rules = new ReminderRules();
 
     @ParameterizedTest(name = "el {0} se sugiere {1}")
     @CsvSource({
@@ -30,11 +31,11 @@ class ReminderRulesTest {
     void sugiereSegunLosDiasQueFaltanOPasaron(LocalDate today, ReminderType type, LocalDate since) {
         Suggestion expected = type == null ? null : new Suggestion(type, since);
 
-        assertThat(rules.suggestionFor(DUE_DATE, today).orElse(null)).isEqualTo(expected);
+        assertThat(rules.suggestionFor(DUE_DATE, today, TestSettings.settings()).orElse(null)).isEqualTo(expected);
     }
 
     @Test
     void sinVencimientoNoSugiereNada() {
-        assertThat(rules.suggestionFor(null, DUE_DATE)).isEmpty();
+        assertThat(rules.suggestionFor(null, DUE_DATE, TestSettings.settings())).isEmpty();
     }
 }

@@ -26,7 +26,7 @@ class BillingPropertiesTest {
     void leeLosValoresDeApplicationYml() {
         runner.withInitializer(new ConfigDataApplicationContextInitializer())
                 .run(context -> assertThat(context.getBean(BillingProperties.class))
-                        .isEqualTo(new BillingProperties(LateFeeStart.PAYMENT_DATE, 3, 2)));
+                        .isEqualTo(new BillingProperties(LateFeeStart.PAYMENT_DATE)));
     }
 
     @Test
@@ -37,8 +37,8 @@ class BillingPropertiesTest {
     }
 
     @Test
-    void unUmbralInvalidoImpideArrancar() {
-        runner.withPropertyValues("megagym.billing.due-soon-days=-1")
+    void unValorInvalidoImpideArrancar() {
+        runner.withPropertyValues("megagym.billing.late-fee-start=cualquiera")
                 .run(context -> assertThat(context).hasFailed());
     }
 }

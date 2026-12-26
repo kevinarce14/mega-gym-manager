@@ -38,26 +38,11 @@ spring:
 server:
   port: 8080
 
-# Reglas propias de la aplicación (se leen en BillingProperties).
+# Reglas propias de la aplicación (se leen en BillingProperties). Los umbrales y los mensajes de WhatsApp
+# no están acá: los cambia el dueño desde Configuración y se guardan en la tabla settings.
 megagym:
   billing:
     late-fee-start: payment-date   # o previous-due-date. A confirmar con el dueño.
-    due-soon-days: 3               # "por vencer" si faltan 3 días o menos
-    inactive-after-months: 2       # "inactivo" si venció hace más de 2 meses
-
-  # Recordatorios por WhatsApp (se leen en ReminderProperties).
-  reminders:
-    gym-name: MEGA GYM
-    before-days: 3                 # avisar desde 3 días antes del vencimiento
-    overdue-after-days: 3          # si no pagó, avisar desde 3 días después...
-    overdue-until-days: 10         # ...y dejar de sugerirlo a los 10 días
-    # Variables: {nombre}, {fecha}, {gimnasio} y {saldo}. {saldo} ya incluye el signo $: no escribir
-    # "$" delante de una llave, porque Spring lo toma como una variable de entorno.
-    templates:
-      before: "¡Hola {nombre}! Te recordamos que tu cuota de {gimnasio} vence el {fecha}. ¡Te esperamos!"
-      due: "¡Hola {nombre}! Hoy vence tu cuota de {gimnasio}. ¡Te esperamos!"
-      overdue: "¡Hola {nombre}! Tu cuota de {gimnasio} venció el {fecha}. Cuando puedas, acercate a renovarla. ¡Te esperamos!"
-      balance: "¡Hola {nombre}! Te recordamos que tenés un saldo pendiente de {saldo} en {gimnasio}."
 
   # Usuario administrador (se lee en AdminProperties). Los valores vienen del .env o del entorno.
   # Vacíos por defecto: si faltan, la app arranca igual pero avisa en el log que no hay usuario.
