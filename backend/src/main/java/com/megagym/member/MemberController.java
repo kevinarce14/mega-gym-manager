@@ -83,7 +83,8 @@ public class MemberController {
     @PutMapping("/{id}")
     @Operation(summary = "Editar un socio",
             description = "Reemplaza todos los datos editables. Un campo opcional que no se envía queda vacío "
-                    + "(salvo la fecha de alta, que se conserva).")
+                    + "(salvo la fecha de alta, que se conserva). "
+                    + "Si photoConsent pasa a false, se borra la foto del socio.")
     @ApiResponse(responseCode = "200", description = "Socio actualizado")
     @ApiResponse(responseCode = "400", description = "Datos inválidos")
     @ApiResponse(responseCode = "404", description = "No existe o fue dado de baja")

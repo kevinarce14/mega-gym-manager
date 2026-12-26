@@ -34,11 +34,7 @@ function MemberDetail({ member }: { member: Member }) {
     <div className="space-y-4">
       <section className="rounded-2xl bg-white p-5 text-neutral-900">
         <div className="flex items-center gap-4">
-          <MemberAvatar
-            firstName={member.firstName}
-            lastName={member.lastName}
-            className="size-24 text-3xl"
-          />
+          <MemberAvatar member={member} className="size-32 text-4xl" />
           <div className="min-w-0 flex-1 space-y-2">
             <h1 className="text-2xl leading-tight font-bold break-words">
               {member.firstName} {member.lastName}

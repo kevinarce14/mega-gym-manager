@@ -32,7 +32,7 @@ export function MemberList({ members, linkTo, isFiltered }: MemberListProps) {
               to={linkTo(member)}
               className="flex items-center gap-4 rounded-2xl bg-white p-3 text-neutral-900 active:bg-neutral-200"
             >
-              <MemberAvatar firstName={member.firstName} lastName={member.lastName} />
+              <MemberAvatar member={member} />
               <span className="min-w-0 flex-1 space-y-1">
                 <span className="block text-lg leading-tight font-bold break-words">
                   {member.lastName}, {member.firstName}

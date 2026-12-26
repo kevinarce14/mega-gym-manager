@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
 import { clearSession } from '../auth/session'
+import { useScrollToTop } from '../lib/useScrollToTop'
 import { Logo } from './Logo'
 
 const NAV_ITEMS = [
@@ -19,6 +20,8 @@ const NAV_ITEMS = [
 
 /** Estructura común de las pantallas: barra superior, contenido y navegación abajo, al alcance del pulgar. */
 export function AppLayout() {
+  useScrollToTop()
+
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b-4 border-brand-orange bg-brand-black px-4 py-2">
