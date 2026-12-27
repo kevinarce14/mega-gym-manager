@@ -27,6 +27,11 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+test('el saludo muestra el usuario con mayúscula inicial', async () => {
+  renderApp('/')
+  expect(await screen.findByRole('heading', { name: '¡Hola, Admin!' })).toBeTruthy()
+})
+
 test('el panel muestra cuántos socios hay en cada situación', async () => {
   renderApp('/')
 

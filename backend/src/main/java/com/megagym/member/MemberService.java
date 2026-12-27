@@ -90,6 +90,8 @@ public class MemberService {
         String dni = normalizeDni(request.dni());
         if (dni != null) {
             repository.findByDniAndIdNot(dni, id).ifPresent(MemberService::rejectDuplicateDni);
+        } else if (member.getDni() != null) {
+            throw new BusinessRuleException("El DNI es obligatorio: se puede corregir, pero no borrar.");
         }
 
         member.setFirstName(clean(request.firstName()));

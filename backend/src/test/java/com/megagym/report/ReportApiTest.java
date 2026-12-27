@@ -94,8 +94,8 @@ class ReportApiTest {
         assertThat(result).hasStatusOk().bodyJson().isLenientlyEqualTo("""
                 { "month": "2030-05", "total": 35000.50, "payments": 3, "byMethod": [
                     { "paymentMethod": "CASH", "paymentMethodLabel": "Efectivo", "total": 25000.50, "payments": 2 },
-                    { "paymentMethod": "TRANSFER", "total": 10000.00, "payments": 1 },
-                    { "paymentMethod": "MERCADO_PAGO", "total": 0, "payments": 0 } ] }
+                    { "paymentMethod": "MERCADO_PAGO", "total": 0, "payments": 0 },
+                    { "paymentMethod": "TRANSFER", "total": 10000.00, "payments": 1 } ] }
                 """);
     }
 
