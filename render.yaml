@@ -1,0 +1,45 @@
+# Backend en Render ("Blueprint"): Render lee este archivo y crea el servicio con esta configuración.
+# Los valores con "sync: false" son secretos o dependen de la cuenta: Render los pide una sola vez en
+# su panel. Nunca se escriben acá, porque el repositorio es público.
+services:
+  - type: web
+    name: mega-gym-api
+    runtime: docker
+    plan: free
+    region: virginia              # la misma zona que la base en Neon (AWS us-east-1): cada consulta viaja poco
+    branch: main
+    autoDeployTrigger: checksPass # publica solo si GitHub Actions terminó bien
+    buildFilter:
+      paths:                      # un cambio solo del frontend no vuelve a publicar el backend
+        - backend/**
+        - render.yaml
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health/live
+    envVars:
+      # --- Base de datos (Neon) ---
+      - key: DB_URL               # conexión CON pooling: jdbc:postgresql://<host>-pooler.../<base>?sslmode=require
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # Flyway usa la conexión DIRECTA (el mismo host, sin "-pooler"): las migraciones no funcionan bien con pooling.
+      - key: SPRING_FLYWAY_URL
+        sync: false
+      - key: SPRING_FLYWAY_USER
+        sync: false
+      - key: SPRING_FLYWAY_PASSWORD
+        sync: false
+      # --- Usuario administrador ---
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # --- Sesiones y frontend ---
+      - key: JWT_SECRET
+        generateValue: true       # Render inventa una clave de 256 bits
+      - key: CORS_ALLOWED_ORIGINS # dominio de Vercel, sin barra final
+        sync: false
+      - key: API_DOCS_ENABLED     # Swagger solo en desarrollo
+        value: "false"

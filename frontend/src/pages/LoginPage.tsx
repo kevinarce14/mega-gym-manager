@@ -8,7 +8,6 @@ import { login } from '../api/auth'
 import { saveSession } from '../auth/session'
 import { useSession } from '../auth/useSession'
 import { Button } from '../components/Button'
-import { Logo } from '../components/Logo'
 import { TextField } from '../components/TextField'
 
 // Mismas reglas que LoginRequest en el backend.
@@ -49,7 +48,7 @@ export function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-8">
       <h1 className="mb-8 text-center">
-        <Logo className="text-5xl" />
+        <img src="/icons/logo.webp" alt="MEGA GYM" width={339} height={400} className="mx-auto h-52 w-auto" />
         <span className="mt-2 block text-neutral-400">Gestión de socios y cuotas</span>
       </h1>
 

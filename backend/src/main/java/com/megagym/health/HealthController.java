@@ -24,10 +24,20 @@ public class HealthController {
     }
 
     @GetMapping
-    @SecurityRequirements // público: Render lo consulta para saber si la app está viva
+    @SecurityRequirements // público
     public ResponseEntity<HealthResponse> health() {
         HealthResponse response = healthService.check();
         HttpStatus httpStatus = response.status() == Status.UP ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE;
         return ResponseEntity.status(httpStatus).body(response);
+    }
+
+    /**
+     * Render lo consulta todo el tiempo para saber si la app está viva. No toca la base a propósito:
+     * con cada consulta, Neon seguiría encendida y gastaría las horas del plan gratis.
+     */
+    @GetMapping("/live")
+    @SecurityRequirements // público
+    public ResponseEntity<Void> live() {
+        return ResponseEntity.noContent().build();
     }
 }

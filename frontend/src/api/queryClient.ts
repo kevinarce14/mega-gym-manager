@@ -4,7 +4,12 @@ import { ApiError } from './client'
 
 export const queryClient = new QueryClient({
   defaultOptions: {
+    // "always": sin internet, TanStack Query dejaría todo en pausa ("Guardando…" para siempre). Así el
+    // pedido falla enseguida y se muestra el aviso de que no hay conexión.
+    mutations: { networkMode: 'always' },
     queries: {
+      networkMode: 'always',
+      refetchOnReconnect: true, // con "always" viene apagado
       staleTime: 30_000,
       // Reintenta si falló la conexión o el servidor (Neon puede tardar en despertar),
       // pero no los 4xx: repetir un 401 o un 404 da el mismo resultado.
