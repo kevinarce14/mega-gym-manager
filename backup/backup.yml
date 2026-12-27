@@ -1,0 +1,70 @@
+# Copia de seguridad semanal de la base de producción (Neon).
+#
+# Este archivo es una plantilla: NO corre en este repositorio, que es público. Se copia en el
+# repositorio PRIVADO de backups como .github/workflows/backup.yml (pasos en el README).
+#
+# Secretos que necesita en el repositorio privado (Settings → Secrets and variables → Actions):
+#   DATABASE_URL       la cadena de conexión que da Neon: postgresql://usuario:clave@host/base?...
+#   BACKUP_PASSPHRASE  la clave que cifra las copias. Sin ella no se pueden abrir: guardarla aparte.
+name: Backup
+
+on:
+  schedule:
+    - cron: "17 6 * * 0"   # domingos a las 06:17 UTC = 03:17 en Argentina
+  workflow_dispatch:       # botón "Run workflow" para hacer una copia en el momento
+
+permissions: {}
+
+env:
+  # pg_dump tiene que ser de la misma versión que Neon o más nueva. Si Neon pasa a la 19, cambiarlo acá.
+  POSTGRES_IMAGE: postgres:18-alpine
+
+jobs:
+  backup:
+    name: Backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Copiar, probar y cifrar
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          : "${DATABASE_URL:?Falta el secreto DATABASE_URL}"
+          : "${BACKUP_PASSPHRASE:?Falta el secreto BACKUP_PASSPHRASE}"
+
+          # pg_dump necesita la conexión directa: si la URL es la de pooling, le saca "-pooler".
+          export DATABASE_URL="${DATABASE_URL/-pooler./.}"
+
+          echo "1. Copiando la base..."
+          docker run --rm -e DATABASE_URL "$POSTGRES_IMAGE" \
+            sh -c 'pg_dump --format=custom --no-owner --no-privileges "$DATABASE_URL"' > backup.dump
+
+          echo "2. Restaurando la copia en una base descartable, para comprobar que sirve..."
+          docker run -d --rm --name restore-check -e POSTGRES_PASSWORD=descartable "$POSTGRES_IMAGE" > /dev/null
+          trap 'docker stop restore-check > /dev/null; rm -f backup.dump' EXIT
+          for _ in $(seq 30); do
+            docker exec restore-check pg_isready -q -h 127.0.0.1 -U postgres && break
+            sleep 1
+          done
+          docker exec -i restore-check \
+            pg_restore --exit-on-error --no-owner --no-privileges -U postgres -d postgres < backup.dump
+          count() { docker exec restore-check psql -U postgres -tAc "SELECT count(*) FROM $1"; }
+          members=$(count members); payments=$(count payments); photos=$(count member_photos); users=$(count users)
+          echo "La copia tiene $members socios, $payments pagos, $photos fotos y $users usuarios."
+          # El administrador existe siempre: sin usuarios, la copia es de una base vacía o equivocada.
+          [ "$users" -gt 0 ] || { echo "::error::La copia no tiene usuarios"; exit 1; }
+
+          echo "3. Cifrando..."
+          mkdir -p out
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+            --output "out/mega-gym-$(TZ=America/Argentina/Buenos_Aires date +%F).dump.gpg" backup.dump 3<<< "$BACKUP_PASSPHRASE"
+
+      - name: Guardar la copia
+        uses: actions/upload-artifact@v7
+        with:
+          name: mega-gym-backup-${{ github.run_id }}
+          path: out/*.gpg
+          if-no-files-found: error
+          retention-days: 90   # unas 13 copias semanales; las más viejas se borran solas

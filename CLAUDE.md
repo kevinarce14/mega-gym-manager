@@ -82,7 +82,7 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
 - **El precio depende del medio de pago** (valores de diciembre 2026):
   - Efectivo: **$55.000**
   - Transferencia: **$60.000**
-  - Mercado Pago: **$60.000** (a confirmar con el dueño, ver sección 13)
+  - Mercado Pago: **$60.000** (confirmado por el dueño)
 - Los precios se editan desde **Configuración** y se guarda el historial de cambios.
 - Cada cuota guarda el **monto real** del momento. Si después suben los precios, las cuotas viejas no cambian.
 - No hay descuentos, recargos ni matrícula.
@@ -93,7 +93,7 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
 - **Vencimiento:** la cuota arranca el día que se paga y vence **el mismo día del mes siguiente**.
   - Ejemplo: pagó el 15/03 → vence el 15/04.
   - Si ese día no existe en el mes siguiente, vence el **último día del mes**. Ejemplo: pagó el 31/01 → vence el 28/02 (o el 29 en año bisiesto). Usar `LocalDate.plusMonths(1)`, que ya hace esto.
-- **Socio que paga atrasado:** la nueva cuota arranca desde **la fecha del pago**, no desde el vencimiento anterior. Dejarlo configurable y confirmarlo con el dueño (sección 13).
+- **Socio que paga atrasado:** la nueva cuota arranca desde **la fecha del pago**, no desde el vencimiento anterior: así no paga días en los que no estuvo habilitado. Es configurable (`megagym.billing.late-fee-start`).
 - **Socio que paga antes de vencer:** la nueva cuota arranca desde **el vencimiento de la cuota actual**, para que no pierda días.
 - **Pago adelantado:** se pueden pagar N meses juntos. Se generan N cuotas consecutivas.
 - **Pago parcial:** se registra la cuota con su monto total y el pago con lo que entregó. La cuota queda en estado `PARTIAL` y el sistema muestra **el saldo pendiente**. Los pagos siguientes se aplican a esa cuota hasta completarla. La cuota parcial **igual habilita al socio** hasta su vencimiento, pero figura **con deuda**.
@@ -251,11 +251,10 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 
 ## 13. Pendientes de confirmar con el dueño
 
-- **Precio de Mercado Pago:** ¿es $60.000 como la transferencia? (sección 5.2). Hoy está cargado así.
-- **Pago atrasado:** ¿la nueva cuota arranca el día que paga o desde el vencimiento anterior? (sección 5.3). Hoy: el día del pago (`megagym.billing.late-fee-start: payment-date`).
+Ya resueltos: Mercado Pago cuesta lo mismo que la transferencia, la cuota de quien paga atrasado arranca el día del pago, y **no** se cargan los pagos del libro anteriores a diciembre de 2026.
+
 - **Cuándo un socio pasa a "Inactivo":** ¿a los 2 meses sin pagar o antes? (sección 5.4). Hoy: 2 meses (se cambia en Configuración). El aviso de cuota vencida se deja de sugerir a los 10 días.
 - **Login con Google:** ¿tiene cuenta de Google (Gmail)? ¿Cuál quiere usar para entrar? (sección 4, "Mejoras planificadas").
-- **Pagos anteriores a diciembre de 2026:** ¿quiere pasar meses viejos del libro? Hoy no se pueden cargar, porque los precios rigen desde el 01/12/2026. Si los quiere, hay que cargar antes los precios de esa época (qué valores y desde cuándo). Definirlo antes de la Etapa 11.
 - **Usuario y contraseña de respaldo:** qué usuario quiere (hoy `ADMIN_USERNAME`).
 
 ## Reglas de Desarrollo

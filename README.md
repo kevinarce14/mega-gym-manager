@@ -2,7 +2,7 @@
 
 Aplicación web (PWA) para que el dueño de MEGA GYM registre socios y pagos, vea vencimientos y deudas, y mande recordatorios por WhatsApp.
 
-> 🚧 En desarrollo. Etapas completas: **1 – Setup**, **2 – Socios**, **3 – Cuotas y pagos**, **4 – Seguridad** (backend), **5 – Frontend base** (login y socios), **6 – Pagos** (registrar pagos, saldos e historial), **7 – Panel y recordatorios** (contadores y avisos por WhatsApp), **8 – Reportes y configuración** (caja, morosos, altas y bajas; precios, mensajes y contraseña) y **9 – Fotos** (cámara, recorte y consentimiento del socio).
+> 🚧 En desarrollo. Etapas completas: **1 – Setup**, **2 – Socios**, **3 – Cuotas y pagos**, **4 – Seguridad** (backend), **5 – Frontend base** (login y socios), **6 – Pagos** (registrar pagos, saldos e historial), **7 – Panel y recordatorios** (contadores y avisos por WhatsApp), **8 – Reportes y configuración** (caja, morosos, altas y bajas; precios, mensajes y contraseña), **9 – Fotos** (cámara, recorte y consentimiento del socio) y **10 – PWA y deploy** (app instalable, publicación y copias de seguridad).
 
 ## Tecnologías
 
@@ -10,7 +10,7 @@ Aplicación web (PWA) para que el dueño de MEGA GYM registre socios y pagos, ve
 |---|---|
 | Backend | Java 21 · Spring Boot 4.2 · Spring Data JPA · Spring Security (JWT) · Flyway · Maven |
 | Frontend | React 19 · TypeScript · Vite 8 · Tailwind CSS 4 · React Router · TanStack Query · React Hook Form + Zod · Vitest |
-| Base de datos | PostgreSQL 17 (Docker en local, Neon en producción) |
+| Base de datos | PostgreSQL (17 con Docker en local, 18 en Neon en producción) |
 
 ## Estructura
 
@@ -18,7 +18,9 @@ Aplicación web (PWA) para que el dueño de MEGA GYM registre socios y pagos, ve
 mega-gym-manager/
 ├── backend/             → API REST (Spring Boot)
 ├── frontend/            → Aplicación web (React + Vite)
+├── backup/              → Plantilla de la copia de seguridad semanal
 ├── docker-compose.yml   → PostgreSQL local
+├── render.yaml          → Configuración del backend en Render
 ├── .env.example         → Variables de entorno (plantilla)
 └── CLAUDE.md            → Contexto y reglas del proyecto
 ```
@@ -126,6 +128,66 @@ npm.cmd test
 | Borrar la base por completo | `docker compose down -v` |
 | Ver logs de la base | `docker compose logs -f postgres` |
 | Consola SQL | `docker exec -it megagym-postgres psql -U megagym -d megagym` |
+
+## Producción
+
+| Parte | Servicio | Cómo se publica |
+|---|---|---|
+| Frontend | Vercel (carpeta `frontend`) | Solo, con cada push a `main` |
+| Backend | Render (Docker, según `render.yaml`) | Solo, con cada push a `main` que cambie el backend, si la CI terminó bien |
+| Base de datos | Neon (PostgreSQL 18) | Flyway aplica las migraciones cuando arranca el backend |
+
+En el plan gratis, Render apaga el backend después de unos 15 minutos sin uso: la primera entrada puede tardar más de un minuto.
+
+### Variables de entorno
+
+Las del backend están listadas en `render.yaml` y se cargan en Render → **Environment**. A tener en cuenta:
+
+- **`DB_URL`** usa la conexión con pooling de Neon y **`SPRING_FLYWAY_URL`** la directa (el mismo host, sin `-pooler`). Las dos van en formato `jdbc:postgresql://host/base?sslmode=require`, sin usuario ni contraseña.
+- **`CORS_ALLOWED_ORIGINS`** es el dominio de Vercel, sin barra final.
+- **`ADMIN_PASSWORD`** solo se usa la primera vez. Después, la contraseña se cambia desde Configuración.
+
+En Vercel hay una sola: **`VITE_API_URL`**, la dirección de Render sin barra final. Si cambia, hay que volver a publicar.
+
+### Instalar la app en el celular
+
+- **Android:** abrir la dirección en Chrome → menú → **Instalar app**.
+- **iPhone:** abrirla en Safari → **Compartir** → **Agregar a inicio**.
+
+## Copias de seguridad
+
+Todos los domingos, GitHub Actions copia la base de producción, restaura la copia en una base descartable para comprobar que sirve, la cifra y la guarda 90 días. Corre en un **repositorio privado aparte**, porque este es público y la copia tiene datos personales.
+
+### Configurarlas (una sola vez)
+
+1. En el repositorio privado, crear el archivo `.github/workflows/backup.yml` con el contenido de [`backup/backup.yml`](backup/backup.yml).
+2. En **Settings → Secrets and variables → Actions**, crear dos secretos:
+   - `DATABASE_URL`: la cadena de conexión tal como la da Neon (`postgresql://...`, no la de `jdbc:`).
+   - `BACKUP_PASSPHRASE`: una clave larga para cifrar las copias. **Guardarla también fuera de GitHub**: sin ella no se pueden abrir, y GitHub no la vuelve a mostrar.
+3. En **Actions → Backup → Run workflow**, hacer la primera copia.
+
+Si una copia falla, GitHub avisa por email. Si se cambia la contraseña de la base en Neon, hay que actualizar `DATABASE_URL`.
+
+### Restaurar una copia
+
+Siempre en una base **nueva y vacía**, nunca encima de la de producción. Hace falta Docker Desktop abierto.
+
+1. En el repositorio privado, **Actions → Backup**, abrir una corrida y descargar la copia de **Artifacts**. Descomprimir el `.zip`.
+2. En PowerShell, desde esa carpeta, descifrarla (pide la clave):
+
+   ```powershell
+   & "C:\Program Files\Git\usr\bin\gpg.exe" --output copia.dump --decrypt (Get-Item *.dump.gpg).Name
+   ```
+
+3. Crear una base nueva en Neon y copiar su cadena de conexión **directa** (sin `-pooler`).
+4. Restaurarla:
+
+   ```powershell
+   docker run --rm -v "${PWD}:/backup" postgres:18-alpine pg_restore --exit-on-error --no-owner --no-privileges -d "CADENA_DE_CONEXION" /backup/copia.dump
+   ```
+
+5. En Render, apuntar `DB_URL` y `SPRING_FLYWAY_URL` a la base nueva. Actualizar también `DATABASE_URL` en el repositorio de backups.
+6. Borrar `copia.dump`: tiene los datos de los socios sin cifrar.
 
 ## Problemas frecuentes
 
