@@ -1,0 +1,19 @@
+# Perfil "demo": la misma aplicación, con socios inventados y en una base aparte.
+# Spring suma este archivo a application.yml solo cuando el perfil está activo (ver demo.cmd).
+spring:
+  datasource:
+    # No usa DB_URL a propósito: así la demo nunca apunta a la base de producción.
+    # El nombre tiene que terminar en "_demo": si no, la app no arranca (ver DemoDatabase).
+    url: ${DEMO_DB_URL:jdbc:postgresql://localhost:${DB_PORT:5434}/megagym_demo}
+  flyway:
+    clean-disabled: false   # permite vaciar la base al reiniciar la demo
+
+megagym:
+  security:
+    admin:
+      username: ${DEMO_USERNAME:demo}
+      password: ${DEMO_PASSWORD:megagym-demo}
+      reset-password: false
+  demo:
+    reset: ${DEMO_RESET:false}   # true: borra todo y vuelve a cargar los datos, con fechas al día
+    phone: ${DEMO_PHONE:}        # teléfono de todos los socios, para recibir uno mismo los recordatorios

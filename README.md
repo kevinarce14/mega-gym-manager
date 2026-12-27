@@ -108,6 +108,39 @@ npm.cmd run dev
 
 Queda en http://localhost:5173. Entrá con tu `ADMIN_USERNAME` y `ADMIN_PASSWORD`. En desarrollo, Vite reenvía las llamadas a `/api` al backend.
 
+## Demo con datos inventados
+
+Para mostrar la aplicación o probarla sin tocar tus datos. Usa una base aparte (`megagym_demo`), en el mismo PostgreSQL de Docker.
+
+```powershell
+cd backend
+.\demo.cmd          # inicia la demo. La primera vez crea la base y carga los datos
+.\demo.cmd reset    # borra lo que hayas cambiado y la carga de nuevo, con las fechas al día
+```
+
+Reemplaza al paso 3: no pueden correr los dos backends a la vez. El frontend se inicia igual que siempre. Se entra con el usuario `demo` y la contraseña `megagym-demo`.
+
+Trae 50 socios ficticios que cubren todos los casos:
+
+| Caso | Ejemplo |
+|---|---|
+| Vence hoy | Zoe Cáceres (Adrián Duarte ya tiene el recordatorio enviado) |
+| Vencido | Ignacio Maldonado, hace 3 días |
+| Inactivo | Silvina Vera |
+| Se anotó y nunca pagó | Ramiro Ugarte |
+| Con deuda | Tamara Sosa (al día) y Lucas Ortiz (vencido) |
+| Debe de una cuota vieja | Valentina Vega |
+| Pagó la cuota en dos partes | Olivia Ojeda |
+| Pagó varios meses juntos | Rocío Quiroga |
+| Pago anulado | Walter Zárate |
+| Registro incompleto | Joaquín Ibarra |
+| Se fue y volvió | Yamil Bustos |
+| Dado de baja, para probar "Reactivar" | Marina Bravo: registrala de nuevo con el DNI `99372193` |
+
+Las fechas se calculan respecto del día en que se cargan los datos: si pasaron varios días, usá `reset` antes de mostrarla. Los teléfonos no existen; para recibir vos los recordatorios, poné tu número en `DEMO_PHONE` (en el `.env`) y reiniciá con `reset`.
+
+Los socios están en `backend/src/main/java/com/megagym/demo/DemoMembers.java`. El perfil `demo` se niega a arrancar con una base cuyo nombre no termine en `_demo`.
+
 ## Tests
 
 ```powershell
