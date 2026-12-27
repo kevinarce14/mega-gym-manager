@@ -102,12 +102,13 @@ test('alta solo con los obligatorios: los opcionales van vacíos y abre el regis
   await userEvent.type(screen.getByLabelText('Nombre'), 'Ana')
   await userEvent.type(screen.getByLabelText('Apellido'), 'Gómez')
   await userEvent.type(screen.getByLabelText('Teléfono (WhatsApp)'), '11 3060-1712')
+  await userEvent.type(screen.getByLabelText('DNI'), '30111222')
   await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
 
   expect(await screen.findByRole('heading', { name: 'Registrar pago' })).toBeTruthy()
   const [[method, url, body]] = writes()
   expect([method, url]).toEqual(['POST', '/api/members'])
-  expect(body).toMatchObject({ firstName: 'Ana', phone: '11 3060-1712', dni: null, birthDate: null, email: null })
+  expect(body).toMatchObject({ firstName: 'Ana', phone: '11 3060-1712', dni: '30111222', birthDate: null, email: null })
 })
 
 test('el alta avisa los campos con errores sin llamar al backend', async () => {
@@ -119,6 +120,18 @@ test('el alta avisa los campos con errores sin llamar al backend', async () => {
   expect(await screen.findByText('El nombre es obligatorio')).toBeTruthy()
   expect(screen.getByText(/7 u 8 números/)).toBeTruthy()
   expect(writes()).toEqual([])
+})
+
+test('el alta exige el DNI, pero editar a un socio viejo sin DNI no', async () => {
+  renderApp('/socios/nuevo')
+  await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
+  expect(await screen.findByText('El DNI es obligatorio')).toBeTruthy()
+  cleanup()
+
+  renderApp('/socios/7/editar')
+  await userEvent.click(await screen.findByRole('button', { name: 'Guardar cambios' }))
+  expect(await screen.findByRole('heading', { name: 'Ana Gómez' })).toBeTruthy()
+  expect(writes()).toMatchObject([['PUT', '/api/members/7', { dni: null }]])
 })
 
 test('si el DNI ya existe muestra el aviso y conserva lo escrito', async () => {

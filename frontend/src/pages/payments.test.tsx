@@ -74,6 +74,35 @@ test('desde el inicio: elegir socio, registrar el monto sugerido y ver la confir
   expect(screen.queryByText(/Queda debiendo/)).toBeNull()
 })
 
+test('si quien paga no está, se lo registra con lo buscado y se sigue con su pago', async () => {
+  const respond = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation(async (input, init) => {
+    const url = String(input)
+    if (url.endsWith('/api/members') && init?.method === 'POST') return Response.json(ana, { status: 201 })
+    if (url.includes('search=')) return Response.json([])
+    return respond(input, init)
+  })
+  renderApp('/pagos/nuevo')
+  await screen.findByRole('link', { name: /Gómez, Ana/ })
+  expect(screen.queryByRole('link', { name: 'Registrar socio nuevo' })).toBeNull()
+
+  await userEvent.type(screen.getByRole('searchbox'), 'ana gómez')
+  await userEvent.click(await screen.findByRole('link', { name: 'Registrar socio nuevo' }))
+  expect(screen.getByLabelText<HTMLInputElement>('Nombre').value).toBe('Ana')
+  expect(screen.getByLabelText<HTMLInputElement>('Apellido').value).toBe('Gómez')
+  await userEvent.type(screen.getByLabelText('DNI'), '30111222')
+  await userEvent.type(screen.getByLabelText('Teléfono (WhatsApp)'), '1130601712')
+  await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
+
+  expect(await screen.findByRole('heading', { name: 'Registrar pago' })).toBeTruthy()
+  await waitFor(() => expect(amountInput().value).toBe('55.000'))
+  expect(screen.getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual([
+    'Efectivo',
+    'Mercado Pago',
+    'Transferencia',
+  ])
+})
+
 test('cambiar el medio o los meses actualiza el monto, aunque se haya editado', async () => {
   renderApp('/socios/7/pago')
   await waitFor(() => expect(amountInput().value).toBe('55.000'))

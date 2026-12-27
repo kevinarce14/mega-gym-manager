@@ -92,9 +92,9 @@ test('se puede ir a meses anteriores, pero no al futuro', async () => {
   expect(next.disabled).toBe(false)
 })
 
-test('los morosos muestran el atraso y lo que deben, sin selector de mes', async () => {
+test('los pagos pendientes muestran el atraso y lo que deben, sin selector de mes', async () => {
   renderApp('/reportes')
-  await userEvent.click(screen.getByRole('button', { name: 'Morosos' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Pagos pendientes' }))
 
   const gomez = await screen.findByRole('link', { name: /Gómez, Ana/ })
   expect(gomez.textContent).toContain('12 días de atraso')
@@ -107,9 +107,9 @@ test('los morosos muestran el atraso y lo que deben, sin selector de mes', async
   expect(screen.queryByRole('button', { name: 'Mes anterior' })).toBeNull()
 })
 
-test('sin morosos, lo dice', async () => {
+test('sin pagos pendientes, lo dice', async () => {
   debtors = []
-  renderApp('/reportes?ver=morosos')
+  renderApp('/reportes?ver=pendientes')
 
   expect(await screen.findByText('No hay socios vencidos ni con deuda.')).toBeTruthy()
 })

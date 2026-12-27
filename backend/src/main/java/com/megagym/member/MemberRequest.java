@@ -27,10 +27,12 @@ public record MemberRequest(
         @Size(max = 30, message = "El teléfono es demasiado largo")
         String phone,
 
-        // Opcionales
+        // Obligatorio solo al registrar: los socios cargados antes sin DNI se pueden editar igual.
+        @NotBlank(groups = OnCreate.class, message = "El DNI es obligatorio")
         @Size(max = 12, message = "El DNI es demasiado largo")
         String dni,
 
+        // Opcionales
         @Past(message = "La fecha de nacimiento tiene que ser anterior a hoy")
         LocalDate birthDate,
 
@@ -47,4 +49,11 @@ public record MemberRequest(
         // Si no se envía, se usa la fecha de hoy
         @PastOrPresent(message = "La fecha de alta no puede ser futura")
         LocalDate joinedAt) {
+
+    /**
+     * Grupo de validación: las reglas con groups = OnCreate.class se revisan solo si el controller
+     * pide ese grupo. Las que no indican grupo pertenecen a Default.
+     */
+    public interface OnCreate {
+    }
 }

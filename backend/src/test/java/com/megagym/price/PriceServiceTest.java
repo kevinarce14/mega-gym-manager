@@ -56,7 +56,7 @@ class PriceServiceTest {
         List<PriceResponse> prices = service.currentPrices();
 
         assertThat(prices).extracting(PriceResponse::paymentMethod)
-                .containsExactly(PaymentMethod.CASH, PaymentMethod.TRANSFER, PaymentMethod.MERCADO_PAGO);
+                .containsExactly(PaymentMethod.CASH, PaymentMethod.MERCADO_PAGO, PaymentMethod.TRANSFER);
         assertThat(prices.getFirst().amount()).isEqualByComparingTo("55000");
         assertThat(prices.getFirst().paymentMethodLabel()).isEqualTo("Efectivo");
     }

@@ -10,14 +10,14 @@ function overdueText(days: number | null) {
   return days === 1 ? '1 día de atraso' : `${days} días de atraso`
 }
 
-/** Morosos, primero los más atrasados. Tocar uno abre su ficha, donde se cobra o se le avisa. */
+/** Socios vencidos o con deuda, primero los más atrasados. Tocar uno abre su ficha, donde se cobra o se le avisa. */
 export function DebtorsReportView({ report }: { report: DebtorsReport }) {
   if (report.debtors.length === 0) {
     return <p className="text-neutral-400">No hay socios vencidos ni con deuda.</p>
   }
 
   return (
-    <section aria-label="Morosos">
+    <section aria-label="Pagos pendientes">
       <div className="mb-4 rounded-2xl bg-white p-5 text-neutral-900">
         <p className="font-medium text-neutral-600">Saldos pendientes</p>
         <p className="text-4xl font-bold break-words">{formatMoney(report.totalBalance)}</p>

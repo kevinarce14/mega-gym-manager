@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +23,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.groups.Default;
 
 /**
  * Endpoints de socios. El controller solo traduce HTTP <-> service:
@@ -40,13 +42,14 @@ public class MemberController {
 
     @PostMapping
     @Operation(summary = "Registrar un socio",
-            description = "Solo nombre, apellido y teléfono son obligatorios. El teléfono se acepta en formato "
+            description = "Nombre, apellido, DNI y teléfono son obligatorios. El teléfono se acepta en formato "
                     + "local (11 3060-1712) y se guarda normalizado para WhatsApp (5491130601712).")
     @ApiResponse(responseCode = "201", description = "Socio creado")
     @ApiResponse(responseCode = "400", description = "Datos inválidos")
     @ApiResponse(responseCode = "409", description = "Ya existe un socio con ese DNI. Si está dado de baja, "
             + "la respuesta trae inactiveMemberId para poder reactivarlo")
-    public ResponseEntity<MemberResponse> create(@Valid @RequestBody MemberRequest request) {
+    public ResponseEntity<MemberResponse> create(
+            @Validated({Default.class, MemberRequest.OnCreate.class}) @RequestBody MemberRequest request) {
         MemberResponse created = memberService.create(request);
         // 201 Created + cabecera Location con la URL del nuevo socio (/api/members/{id})
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -83,7 +86,7 @@ public class MemberController {
     @PutMapping("/{id}")
     @Operation(summary = "Editar un socio",
             description = "Reemplaza todos los datos editables. Un campo opcional que no se envía queda vacío "
-                    + "(salvo la fecha de alta, que se conserva). "
+                    + "(salvo la fecha de alta, que se conserva). El DNI se puede agregar o corregir, pero no borrar. "
                     + "Si photoConsent pasa a false, se borra la foto del socio.")
     @ApiResponse(responseCode = "200", description = "Socio actualizado")
     @ApiResponse(responseCode = "400", description = "Datos inválidos")

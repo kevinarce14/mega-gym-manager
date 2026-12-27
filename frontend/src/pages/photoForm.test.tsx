@@ -93,6 +93,7 @@ async function fillNewMember() {
   renderApp('/socios/nuevo')
   await userEvent.type(screen.getByLabelText('Nombre'), 'Ana')
   await userEvent.type(screen.getByLabelText('Apellido'), 'Gómez')
+  await userEvent.type(screen.getByLabelText('DNI'), '30111222')
   await userEvent.type(screen.getByLabelText('Teléfono (WhatsApp)'), '1130601712')
   expect(screen.queryByLabelText('Sacar foto')).toBeNull() // sin consentimiento no se puede
   await userEvent.click(consent())

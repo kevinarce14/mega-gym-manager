@@ -47,7 +47,7 @@ class MemberControllerTest {
             MemberStatus.UP_TO_DATE, "Al día", LocalDate.of(2027, 1, 20), BigDecimal.ZERO);
 
     private static final String VALID_BODY = """
-            { "firstName": "Juan", "lastName": "Pérez", "phone": "11 3060-1712" }
+            { "firstName": "Juan", "lastName": "Pérez", "phone": "11 3060-1712", "dni": "30111222" }
             """;
 
     private static MemberResponse response(long id) {
@@ -79,8 +79,18 @@ class MemberControllerTest {
         assertThat(result).bodyJson().extractingPath("$.errors.firstName").isEqualTo("El nombre es obligatorio");
         assertThat(result).bodyJson().extractingPath("$.errors.lastName").isEqualTo("El apellido es obligatorio");
         assertThat(result).bodyJson().extractingPath("$.errors.phone").isEqualTo("El teléfono es obligatorio");
+        assertThat(result).bodyJson().extractingPath("$.errors.dni").isEqualTo("El DNI es obligatorio");
         assertThat(result).bodyJson().extractingPath("$.errors.email").isEqualTo("El email no tiene un formato válido");
         verifyNoInteractions(memberService); // con datos inválidos, el service ni se llama
+    }
+
+    @Test
+    void editarNoExigeElDni() { // para los socios cargados antes de que fuera obligatorio
+        when(memberService.update(any(), any())).thenReturn(response(7));
+
+        assertThat(mvc.put().uri("/api/members/7").contentType(MediaType.APPLICATION_JSON).content("""
+                { "firstName": "Juan", "lastName": "Pérez", "phone": "11 3060-1712" }
+                """)).hasStatusOk();
     }
 
     @Test

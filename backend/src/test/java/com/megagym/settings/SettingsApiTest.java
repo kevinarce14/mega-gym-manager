@@ -52,7 +52,7 @@ class SettingsApiTest {
     @Test
     void unCambioRigeAlInstanteEnEstadosYMensajes() throws Exception {
         var created = mvc.post().uri("/api/members").contentType(MediaType.APPLICATION_JSON).content("""
-                { "firstName": "Ana", "lastName": "Gómez", "phone": "11 3060-1712", "joinedAt": "2020-01-01" }
+                { "firstName": "Ana", "lastName": "Gómez", "phone": "11 3060-1712", "dni": "28999114", "joinedAt": "2020-01-01" }
                 """).exchange();
         Object id = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
         mvc.post().uri("/api/members/" + id + "/fees").contentType(MediaType.APPLICATION_JSON)

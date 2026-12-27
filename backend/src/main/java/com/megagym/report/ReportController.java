@@ -15,7 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/reports")
-@Tag(name = "Reportes", description = "Caja del mes, morosos, altas y bajas")
+@Tag(name = "Reportes", description = "Caja del mes, pagos pendientes, altas y bajas")
 public class ReportController {
 
     private final ReportService reportService;
@@ -37,10 +37,10 @@ public class ReportController {
     }
 
     @GetMapping("/debtors")
-    @Operation(summary = "Morosos",
+    @Operation(summary = "Pagos pendientes",
             description = "Socios con la cuota vencida o con saldo pendiente, primero los más atrasados. "
                     + "Los inactivos aparecen solo si deben un saldo.")
-    @ApiResponse(responseCode = "200", description = "Morosos y total adeudado")
+    @ApiResponse(responseCode = "200", description = "Socios que deben y total adeudado")
     public DebtorsReport debtors() {
         return reportService.debtors();
     }

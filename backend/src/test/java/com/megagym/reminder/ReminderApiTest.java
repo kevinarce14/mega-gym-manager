@@ -32,7 +32,7 @@ class ReminderApiTest {
     @Test
     void recordarUnSaldoPendiente() throws Exception {
         Object memberId = JsonPath.read(post("/api/members", """
-                { "firstName": "Ana", "lastName": "Gómez", "phone": "11 3060-1712" }
+                { "firstName": "Ana", "lastName": "Gómez", "phone": "11 3060-1712", "dni": "28999113" }
                 """).getResponse().getContentAsString(), "$.id");
         post("/api/members/" + memberId + "/fees", """
                 { "paymentMethod": "CASH", "amount": 20000 }
