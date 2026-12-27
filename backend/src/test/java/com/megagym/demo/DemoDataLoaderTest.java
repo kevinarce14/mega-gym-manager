@@ -99,7 +99,7 @@ class DemoDataLoaderTest {
         clock.setDate(date);
         flyway.clean();
         flyway.migrate();
-        loader.run(null);
+        loader.load();
     }
 
     @ParameterizedTest
@@ -123,7 +123,7 @@ class DemoDataLoaderTest {
         reloadOn(LocalDate.of(2026, 12, 27));
         jdbc.update("UPDATE members SET last_name = 'Editado' WHERE id = 1");
 
-        loader.run(null);
+        loader.load();
 
         assertThat(memberRepository.count()).isEqualTo(50);
         assertThat(jdbc.queryForObject("SELECT last_name FROM members WHERE id = 1", String.class))

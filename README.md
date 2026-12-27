@@ -21,6 +21,7 @@ mega-gym-manager/
 ├── backup/              → Plantilla de la copia de seguridad semanal
 ├── docker-compose.yml   → PostgreSQL local
 ├── render.yaml          → Configuración del backend en Render
+├── render-demo.yaml     → Lo mismo, para la demo online
 ├── .env.example         → Variables de entorno (plantilla)
 └── CLAUDE.md            → Contexto y reglas del proyecto
 ```
@@ -140,6 +141,18 @@ Trae 50 socios ficticios que cubren todos los casos:
 Las fechas se calculan respecto del día en que se cargan los datos: si pasaron varios días, usá `reset` antes de mostrarla. Los teléfonos no existen; para recibir vos los recordatorios, poné tu número en `DEMO_PHONE` (en el `.env`) y reiniciá con `reset`.
 
 Los socios están en `backend/src/main/java/com/megagym/demo/DemoMembers.java`. El perfil `demo` se niega a arrancar con una base cuyo nombre no termine en `_demo`.
+
+### Demo online
+
+La misma demo, publicada para mostrarla con un enlace. Usa servicios separados de los del gimnasio:
+
+| Parte | Dónde | Configuración |
+|---|---|---|
+| Base | Un proyecto propio de Neon, con una base llamada `megagym_demo` | Conexión directa (sin `-pooler`) |
+| Backend | **Otro espacio de trabajo** de Render: las 750 horas gratis se reparten entre los servicios de cada espacio | Blueprint con *Blueprint Path* `render-demo.yaml` |
+| Frontend | Otro proyecto de Vercel, con el mismo repositorio y la carpeta `frontend` | `VITE_API_URL` (la dirección de Render) y `VITE_DEMO=true` |
+
+Se entra con un botón, sin usuario ni contraseña. Los datos se cargan de nuevo cada vez que el servidor arranca, y Render lo apaga después de 15 minutos sin visitas. No se puede cambiar la contraseña ni subir fotos.
 
 ## Tests
 

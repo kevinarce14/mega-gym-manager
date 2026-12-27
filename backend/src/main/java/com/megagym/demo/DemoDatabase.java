@@ -28,7 +28,7 @@ public class DemoDatabase {
         return flyway -> {
             requireDemo(dataSource);
             requireDemo(flyway.getConfiguration().getDataSource()); // Flyway puede tener su propia conexión
-            if (properties.reset()) {
+            if (properties.startsFromScratch()) {
                 flyway.clean(); // borra todas las tablas
             }
             flyway.migrate();

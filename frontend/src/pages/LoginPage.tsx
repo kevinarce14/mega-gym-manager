@@ -9,6 +9,7 @@ import { saveSession } from '../auth/session'
 import { useSession } from '../auth/useSession'
 import { Button } from '../components/Button'
 import { TextField } from '../components/TextField'
+import { DEMO_CREDENTIALS, isDemo } from '../lib/demo'
 
 // Mismas reglas que LoginRequest en el backend.
 const loginSchema = z.object({
@@ -52,51 +53,89 @@ export function LoginPage() {
         <span className="mt-2 block text-neutral-400">Gestión de socios y cuotas</span>
       </h1>
 
-      <form
-        noValidate
-        onSubmit={handleSubmit((credentials) => loginMutation.mutate(credentials))}
-        className="space-y-4 rounded-2xl bg-white p-5 text-neutral-900 shadow-lg"
-      >
-        {expired && !loginMutation.isError && (
-          <p role="status" className="rounded-xl bg-amber-100 p-3 text-amber-900">
-            Tu sesión venció. Iniciá sesión de nuevo.
-          </p>
-        )}
-        {loginMutation.isError && (
-          <p role="alert" className="rounded-xl bg-red-100 p-3 text-red-800">
-            {loginMutation.error.message}
-          </p>
-        )}
+      {isDemo() ? (
+        <DemoEntry
+          isPending={loginMutation.isPending}
+          error={loginMutation.error}
+          onEnter={() => loginMutation.mutate(DEMO_CREDENTIALS)}
+        />
+      ) : (
+        <form
+          noValidate
+          onSubmit={handleSubmit((credentials) => loginMutation.mutate(credentials))}
+          className="space-y-4 rounded-2xl bg-white p-5 text-neutral-900 shadow-lg"
+        >
+          {expired && !loginMutation.isError && (
+            <p role="status" className="rounded-xl bg-amber-100 p-3 text-amber-900">
+              Tu sesión venció. Iniciá sesión de nuevo.
+            </p>
+          )}
+          {loginMutation.isError && (
+            <p role="alert" className="rounded-xl bg-red-100 p-3 text-red-800">
+              {loginMutation.error.message}
+            </p>
+          )}
 
-        <TextField
-          label="Usuario"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          error={errors.username?.message}
-          {...register('username')}
-        />
-        <TextField
-          label="Contraseña"
-          type={showPassword ? 'text' : 'password'}
-          autoComplete="current-password"
-          error={errors.password?.message}
-          {...register('password')}
-        />
-        <label className="flex min-h-11 items-center gap-3">
-          <input
-            type="checkbox"
-            checked={showPassword}
-            onChange={(event) => setShowPassword(event.target.checked)}
-            className="size-5 accent-brand-orange"
+          <TextField
+            label="Usuario"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            error={errors.username?.message}
+            {...register('username')}
           />
-          Mostrar contraseña
-        </label>
+          <TextField
+            label="Contraseña"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            error={errors.password?.message}
+            {...register('password')}
+          />
+          <label className="flex min-h-11 items-center gap-3">
+            <input
+              type="checkbox"
+              checked={showPassword}
+              onChange={(event) => setShowPassword(event.target.checked)}
+              className="size-5 accent-brand-orange"
+            />
+            Mostrar contraseña
+          </label>
 
-        <Button type="submit" disabled={loginMutation.isPending}>
-          {loginMutation.isPending ? 'Ingresando…' : 'Ingresar'}
-        </Button>
-      </form>
+          <Button type="submit" disabled={loginMutation.isPending}>
+            {loginMutation.isPending ? 'Ingresando…' : 'Ingresar'}
+          </Button>
+        </form>
+      )}
     </main>
+  )
+}
+
+type DemoEntryProps = {
+  isPending: boolean
+  error: Error | null
+  onEnter: () => void
+}
+
+/** En la demo online se entra con un botón: no hay que pedirle usuario y contraseña a quien viene a mirar. */
+function DemoEntry({ isPending, error, onEnter }: DemoEntryProps) {
+  return (
+    <section className="space-y-4 rounded-2xl bg-white p-5 text-neutral-900 shadow-lg">
+      <h2 className="text-xl font-bold">Demo</h2>
+      <p>
+        Sistema para que el dueño de un gimnasio registre socios y pagos, vea quién debe y mande recordatorios
+        por WhatsApp. Los 50 socios son inventados.
+      </p>
+      {error && (
+        <p role="alert" className="rounded-xl bg-red-100 p-3 text-red-800">
+          {error.message}
+        </p>
+      )}
+      <Button onClick={onEnter} disabled={isPending}>
+        {isPending ? 'Preparando la demo…' : 'Entrar a la demo'}
+      </Button>
+      <p className="text-sm text-neutral-600">
+        La primera vez puede tardar un par de minutos: el servidor se apaga cuando nadie lo usa.
+      </p>
+    </section>
   )
 }

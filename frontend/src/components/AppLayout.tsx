@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
 import { clearSession } from '../auth/session'
+import { isDemo } from '../lib/demo'
 import { useScrollToTop } from '../lib/useScrollToTop'
 import { Logo } from './Logo'
 
@@ -34,6 +35,13 @@ export function AppLayout() {
           Cerrar sesión
         </button>
       </header>
+
+      {isDemo() && (
+        <p className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">
+          <strong>Demo con datos inventados.</strong> Probá lo que quieras, pero no cargues datos reales: los ven
+          otros visitantes. Se reinicia sola.
+        </p>
+      )}
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">
         <Outlet />

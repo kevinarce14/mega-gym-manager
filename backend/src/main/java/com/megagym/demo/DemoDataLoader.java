@@ -13,8 +13,6 @@ import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -42,7 +40,7 @@ import com.megagym.reminder.ReminderLogRepository;
 import jakarta.persistence.EntityManager;
 
 /**
- * Carga los datos de la demo al arrancar, si la base está vacía. Es un "seed", como el de Prisma.
+ * Carga los datos de la demo si la base está vacía (la llama DemoStartup al arrancar). Es un "seed", como el de Prisma.
  *
  * Socios, cuotas, pagos y fotos se registran con los mismos servicios que usa la app: así los datos
  * cumplen todas sus reglas. Solo se guarda directo en la base lo que los servicios no permiten con
@@ -50,7 +48,7 @@ import jakarta.persistence.EntityManager;
  */
 @Component
 @Profile("demo")
-public class DemoDataLoader implements ApplicationRunner {
+public class DemoDataLoader {
 
     private static final Logger log = LoggerFactory.getLogger(DemoDataLoader.class);
 
@@ -85,9 +83,8 @@ public class DemoDataLoader implements ApplicationRunner {
         this.clock = clock;
     }
 
-    @Override
     @Transactional // todo o nada: si algo falla, la base no queda a medio cargar
-    public void run(ApplicationArguments args) {
+    public void load() {
         if (memberRepository.count() > 0) {
             log.info("Demo: se conservan los datos que ya estaban. Para volver a empezar: demo.cmd reset");
             return;

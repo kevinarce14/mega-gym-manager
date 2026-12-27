@@ -14,6 +14,10 @@ megagym:
       username: ${DEMO_USERNAME:demo}
       password: ${DEMO_PASSWORD:megagym-demo}
       reset-password: false
+    login-attempts:
+      # Online todos comparten el usuario: con el límite normal, cualquiera podría bloquear a los demás.
+      max-failures: ${DEMO_MAX_LOGIN_FAILURES:5}
   demo:
+    online: ${DEMO_ONLINE:false}   # true en la demo publicada en internet
     reset: ${DEMO_RESET:false}   # true: borra todo y vuelve a cargar los datos, con fechas al día
     phone: ${DEMO_PHONE:}        # teléfono de todos los socios, para recibir uno mismo los recordatorios
