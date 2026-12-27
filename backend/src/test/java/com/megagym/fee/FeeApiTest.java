@@ -36,7 +36,7 @@ class FeeApiTest {
     @Test
     void pagoParcialSaldoYAnulacion() throws Exception {
         Object memberId = read(post("/api/members", """
-                { "firstName": "Ana", "lastName": "Gómez", "phone": "11 3060-1712" }
+                { "firstName": "Ana", "lastName": "Gómez", "phone": "11 3060-1712", "dni": "28999112" }
                 """), "$.id");
 
         var created = post("/api/members/" + memberId + "/fees", """

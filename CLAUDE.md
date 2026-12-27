@@ -45,7 +45,7 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
 - Panel principal con estados de los socios.
 - Recordatorios por WhatsApp con enlace `wa.me` (el dueño toca "Enviar").
 - Configuración de precios.
-- Reportes: caja mensual, morosos, altas y bajas.
+- Reportes: caja mensual, pagos pendientes, altas y bajas.
 - Diseño con la identidad de MEGA GYM.
 
 ### Mejoras planificadas (después de la Etapa 5)
@@ -66,13 +66,13 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
 ## 5. Reglas de negocio
 
 ### 5.1 Socios
-- **Obligatorios:** nombre, apellido, teléfono (WhatsApp).
-- **Opcionales:** DNI (número), foto de perfil, fecha de nacimiento, email, notas.
-- Se puede registrar un socio con solo los datos obligatorios y **completar el resto otro día**. Si falta el DNI, la ficha muestra un aviso de "Registro incompleto" y el panel tiene un filtro para verlos.
+- **Obligatorios:** nombre, apellido, DNI (número), teléfono (WhatsApp). El DNI identifica al socio: evita registrar dos veces a alguien que dicta su nombre de otra forma.
+- **Opcionales:** foto de perfil, fecha de nacimiento, email, notas.
+- Se puede registrar un socio con solo los datos obligatorios y **completar el resto otro día**. Los socios cargados sin DNI antes de que fuera obligatorio figuran como "Registro incompleto" hasta que se les agregue; se pueden editar igual, pero un DNI ya cargado no se puede borrar.
 - **Fecha de alta:** se guarda automáticamente (editable).
 - **Foto tipo carnet (cara del socio):** es clave para el dueño, que reconoce a la gente por la cara y no por el nombre. Se saca **en el momento con la cámara del celular** desde el formulario. Es **opcional**: si el socio no quiere, se registra igual sin foto. Se guarda una casilla `photo_consent` (el socio aceptó). En la lista de socios, en el panel y en "Registrar pago", la foto se muestra **grande y visible** junto al nombre.
 - **No se guarda foto del DNI** (ver sección 10, datos personales). Solo el número.
-- El DNI, si se carga, debe ser único.
+- El DNI es único. En la base la columna sigue aceptando vacío por los socios viejos.
 - **Teléfono:** se guarda normalizado en formato internacional para WhatsApp (`549` + código de área sin 0 + número sin 15). Ejemplo: `11 3060-1712` → `5491130601712`. El formulario acepta el formato local y lo convierte.
 - **Baja:** borrado lógico (`active = false`). Nunca se borran los pagos.
 - **Reactivación:** si un socio dado de baja vuelve, se lo reactiva y conserva sus datos y su historial de pagos. Al intentar registrarlo de nuevo con el mismo DNI, el sistema avisa que está dado de baja y ofrece **"Reactivar"**.
@@ -83,6 +83,7 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
   - Efectivo: **$55.000**
   - Transferencia: **$60.000**
   - Mercado Pago: **$60.000** (confirmado por el dueño)
+  - En pantallas y reportes van siempre en este orden, del más usado al menos usado: efectivo, Mercado Pago, transferencia.
 - Los precios se editan desde **Configuración** y se guarda el historial de cambios.
 - Cada cuota guarda el **monto real** del momento. Si después suben los precios, las cuotas viejas no cambian.
 - No hay descuentos, recargos ni matrícula.
@@ -125,7 +126,7 @@ Los umbrales (3 días, 2 meses) son configurables.
 
 ### 5.6 Reportes
 - **Caja del mes:** total cobrado, desglosado por medio de pago, con selector de mes.
-- **Morosos:** socios vencidos o con deuda, con días de atraso y monto adeudado.
+- **Pagos pendientes** (antes "Morosos"): socios vencidos o con deuda, con días de atraso y monto adeudado.
 - **Altas y bajas del mes.**
 - (Opcional) Exportar a Excel o CSV.
 
@@ -204,8 +205,8 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 3. **Socios:** buscador por nombre, apellido o DNI (búsqueda instantánea), filtros por estado y "registro incompleto", lista con foto, nombre, estado (color) y vencimiento.
 4. **Ficha del socio:** datos, estado, vencimiento, saldo, historial de cuotas y pagos, botones "Registrar pago", "Enviar recordatorio" y "Editar".
 5. **Nuevo/editar socio:** formulario con obligatorios arriba y opcionales en un bloque "Más datos" que se puede completar después. Subir o sacar foto con la cámara del celular.
-6. **Registrar pago:** elegir socio (buscador), medio de pago (completa el monto sugerido), cantidad de meses, monto entregado (si es menor, avisa que queda saldo) y confirmación con la nueva fecha de vencimiento.
-7. **Reportes:** caja del mes, morosos, altas y bajas.
+6. **Registrar pago:** elegir socio (buscador; si no aparece, "Registrar socio nuevo" lleva al alta con lo buscado ya completado y vuelve al pago), medio de pago (completa el monto sugerido), cantidad de meses, monto entregado (si es menor, avisa que queda saldo) y confirmación con la nueva fecha de vencimiento.
+7. **Reportes:** caja del mes, pagos pendientes, altas y bajas.
 8. **Configuración:** precios, plantillas de WhatsApp, umbrales y cambio de contraseña.
 
 ### Identidad visual

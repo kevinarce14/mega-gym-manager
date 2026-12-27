@@ -2,10 +2,11 @@ import { apiRequest } from './client'
 
 export type PaymentMethod = 'CASH' | 'TRANSFER' | 'MERCADO_PAGO'
 
+/** Del más usado al menos usado, en el mismo orden que el backend. */
 export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'CASH', label: 'Efectivo' },
-  { value: 'TRANSFER', label: 'Transferencia' },
   { value: 'MERCADO_PAGO', label: 'Mercado Pago' },
+  { value: 'TRANSFER', label: 'Transferencia' },
 ]
 
 export type Payment = {

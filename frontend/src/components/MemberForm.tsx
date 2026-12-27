@@ -5,18 +5,20 @@ import { z } from 'zod'
 import { ApiError } from '../api/client'
 import type { Member, MemberInput } from '../api/members'
 import { formatPhone, todayIso } from '../lib/format'
+import type { MemberDraft } from '../lib/memberDraft'
 import { Button } from './Button'
 import { PhotoField, type PhotoChange } from './PhotoField'
 import { TextAreaField, TextField } from './TextField'
 
 // Mismas reglas que MemberRequest en el backend. El formato del teléfono lo valida solo el backend,
 // que sabe convertir todas las formas de escribirlo.
-const memberSchema = z.object({
+const memberSchema = (dniRequired: boolean) => z.object({
   firstName: z.string().trim().min(1, 'El nombre es obligatorio').max(80, 'El nombre es demasiado largo'),
   lastName: z.string().trim().min(1, 'El apellido es obligatorio').max(80, 'El apellido es demasiado largo'),
   phone: z.string().trim().min(1, 'El teléfono es obligatorio').max(30, 'El teléfono es demasiado largo'),
   dni: z
     .string()
+    .refine((value) => !dniRequired || value.trim() !== '', { message: 'El DNI es obligatorio', abort: true })
     .refine(
       (value) => /^(\d{7,8})?$/.test(value.replace(/[.\s-]/g, '')),
       'El DNI tiene que tener 7 u 8 números, sin letras',
@@ -30,13 +32,15 @@ const memberSchema = z.object({
   notes: z.string().max(1000, 'Las notas no pueden superar los 1000 caracteres'),
 })
 
-type MemberFormValues = z.infer<typeof memberSchema>
+type MemberFormValues = z.infer<ReturnType<typeof memberSchema>>
 
-const OPTIONAL_FIELDS = ['dni', 'birthDate', 'email', 'joinedAt', 'notes'] as const
+const OPTIONAL_FIELDS = ['birthDate', 'email', 'joinedAt', 'notes'] as const
 
 type MemberFormProps = {
   /** El socio a editar. Sin él, el formulario es de alta. */
   member?: Member
+  /** Datos para empezar el alta con algo ya completado. */
+  draft?: MemberDraft
   submitLabel: string
   /** Guarda los datos. Si falla, el formulario muestra el error y conserva lo escrito. */
   onSubmit: (input: MemberInput, photo: PhotoChange) => Promise<void>
@@ -44,7 +48,9 @@ type MemberFormProps = {
   errorAction?: ReactNode
 }
 
-export function MemberForm({ member, submitLabel, onSubmit, errorAction }: MemberFormProps) {
+export function MemberForm({ member, draft, submitLabel, onSubmit, errorAction }: MemberFormProps) {
+  // Los socios cargados antes de que fuera obligatorio pueden no tenerlo: no se traba su edición.
+  const dniRequired = !member || Boolean(member.dni)
   const [showMore, setShowMore] = useState(Boolean(member))
   const [photoConsent, setPhotoConsent] = useState(member?.photoConsent ?? false)
   const [photo, setPhoto] = useState<PhotoChange>()
@@ -54,12 +60,12 @@ export function MemberForm({ member, submitLabel, onSubmit, errorAction }: Membe
     setError,
     formState: { errors, isSubmitting },
   } = useForm<MemberFormValues>({
-    resolver: zodResolver(memberSchema),
+    resolver: zodResolver(memberSchema(dniRequired)),
     defaultValues: {
-      firstName: member?.firstName ?? '',
-      lastName: member?.lastName ?? '',
+      firstName: member?.firstName ?? draft?.firstName ?? '',
+      lastName: member?.lastName ?? draft?.lastName ?? '',
       phone: member ? formatPhone(member.phone) : '',
-      dni: member?.dni ?? '',
+      dni: member?.dni ?? draft?.dni ?? '',
       birthDate: member?.birthDate ?? '',
       email: member?.email ?? '',
       joinedAt: member?.joinedAt ?? todayIso(),
@@ -83,7 +89,7 @@ export function MemberForm({ member, submitLabel, onSubmit, errorAction }: Membe
       if (!(error instanceof ApiError)) throw error
       setError('root', { message: error.message })
       for (const [field, message] of Object.entries(error.fieldErrors)) {
-        if (field in memberSchema.shape) setError(field as keyof MemberFormValues, { message })
+        if (field in values) setError(field as keyof MemberFormValues, { message })
         if (OPTIONAL_FIELDS.some((name) => name === field)) setShowMore(true)
       }
     }
@@ -113,6 +119,13 @@ export function MemberForm({ member, submitLabel, onSubmit, errorAction }: Membe
         {...register('lastName')}
       />
       <TextField
+        label="DNI"
+        inputMode="numeric"
+        autoComplete="off"
+        error={errors.dni?.message}
+        {...register('dni')}
+      />
+      <TextField
         label="Teléfono (WhatsApp)"
         type="tel"
         autoComplete="off"
@@ -132,13 +145,6 @@ export function MemberForm({ member, submitLabel, onSubmit, errorAction }: Membe
       <details open={showMore} onToggle={(event) => setShowMore(event.currentTarget.open)}>
         <summary className="min-h-11 cursor-pointer py-2 font-bold">Más datos (opcionales)</summary>
         <div className="space-y-4 pt-2">
-          <TextField
-            label="DNI"
-            inputMode="numeric"
-            autoComplete="off"
-            error={errors.dni?.message}
-            {...register('dni')}
-          />
           <TextField
             label="Fecha de nacimiento"
             type="date"

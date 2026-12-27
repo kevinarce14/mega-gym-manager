@@ -5,6 +5,7 @@ import { useSession } from '../auth/useSession'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { MemberCounters } from '../components/MemberCounters'
 import { TodayReminders } from '../components/TodayReminders'
+import { capitalize } from '../lib/format'
 
 export function HomePage() {
   const { session } = useSession()
@@ -18,7 +19,7 @@ export function HomePage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">¡Hola, {session?.username}!</h1>
+      <h1 className="text-2xl font-bold">¡Hola, {capitalize(session?.username ?? '')}!</h1>
       <Link
         to="/pagos/nuevo"
         className="mt-4 flex min-h-16 items-center justify-center rounded-xl bg-brand-orange text-xl font-bold text-brand-black"

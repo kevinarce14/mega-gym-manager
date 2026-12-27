@@ -24,6 +24,11 @@ export function parseMoney(text: string) {
   return Number(value.replaceAll('.', '').replace(',', '.'))
 }
 
+/** "cesar" -> "Cesar". El resto del texto queda igual. */
+export function capitalize(text: string) {
+  return text.charAt(0).toLocaleUpperCase('es-AR') + text.slice(1)
+}
+
 /** 55000 -> "55.000", para completar un campo que se puede editar. */
 export function formatAmount(amount: number) {
   return amount.toLocaleString('es-AR', { maximumFractionDigits: 2, useGrouping: 'always' })

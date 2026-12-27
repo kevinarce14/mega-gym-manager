@@ -12,7 +12,7 @@ import { currentMonth, isMonth } from '../lib/month'
 
 const REPORTS = [
   { key: 'caja', label: 'Caja' },
-  { key: 'morosos', label: 'Morosos' },
+  { key: 'pendientes', label: 'Pagos pendientes' },
   { key: 'movimientos', label: 'Altas y bajas' },
 ]
 
@@ -33,10 +33,10 @@ export function ReportsPage() {
       <PillGroup label="Elegir reporte" items={REPORTS} selected={selected} onSelect={(key) => show(key, month)} />
 
       <div className="mt-3 space-y-4">
-        {/* Los morosos son los de hoy: no dependen del mes. */}
-        {selected !== 'morosos' && <MonthPicker month={month} onChange={(next) => show(selected, next)} />}
+        {/* Los pagos pendientes son los de hoy: no dependen del mes. */}
+        {selected !== 'pendientes' && <MonthPicker month={month} onChange={(next) => show(selected, next)} />}
         {selected === 'caja' && <CashSection month={month} />}
-        {selected === 'morosos' && <DebtorsSection />}
+        {selected === 'pendientes' && <DebtorsSection />}
         {selected === 'movimientos' && <MovementSection month={month} />}
       </div>
     </>

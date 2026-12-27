@@ -77,7 +77,7 @@ class MemberServiceTest {
         }
 
         @Test
-        void creaSocioSoloConDatosObligatorios() {
+        void creaSocioConLosDatosMinimos() {
             MemberResponse response = service.create(request("11 15 3060-1712", null));
 
             assertThat(response.firstName()).isEqualTo("Juan Carlos");
@@ -174,13 +174,24 @@ class MemberServiceTest {
     }
 
     @Test
-    void updatePermiteBorrarElDni() {
-        when(repository.findByIdAndActiveTrue(1L)).thenReturn(Optional.of(existingMember()));
+    void updateNoPermiteBorrarElDni() {
+        Member member = existingMember();
+        when(repository.findByIdAndActiveTrue(1L)).thenReturn(Optional.of(member));
 
-        MemberResponse response = service.update(1L, request("11 3060-1712", ""));
+        assertThatThrownBy(() -> service.update(1L, request("11 3060-1712", "")))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("no borrar");
+        assertThat(member.getDni()).isEqualTo("30111222");
+    }
 
-        assertThat(response.dni()).isNull();
-        assertThat(response.incomplete()).isTrue();
+    @Test
+    void updateDeUnSocioViejoSinDniNoLoExige() {
+        Member member = existingMember();
+        member.setDni(null);
+        when(repository.findByIdAndActiveTrue(1L)).thenReturn(Optional.of(member));
+
+        assertThat(service.update(1L, request("11 3060-1712", "")).incomplete()).isTrue();
+        assertThat(service.update(1L, request("11 3060-1712", "30111222")).incomplete()).isFalse();
     }
 
     @Test
