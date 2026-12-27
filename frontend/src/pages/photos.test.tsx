@@ -24,7 +24,7 @@ let photoResponse: () => Response
 let scrollIntoView: () => void
 
 const photoRequests = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/photo'))
-const photo = () => document.querySelector('img')
+const photo = () => document.querySelector<HTMLImageElement>('main img')
 
 beforeEach(() => {
   const callbacks: (() => void)[] = []
