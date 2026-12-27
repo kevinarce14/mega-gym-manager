@@ -19,6 +19,11 @@ spring:
     password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: 5        # pocas conexiones: alcanza para un solo usuario y respeta los límites de Neon
+      # Sin uso, el pool suelta las conexiones y no manda consultas de mantenimiento. Así Neon puede
+      # apagarse solo: en su plan gratis las horas de base encendida son limitadas.
+      minimum-idle: 0
+      idle-timeout: 60000         # 1 minuto (en milisegundos)
+      keepalive-time: 0
 
   jpa:
     hibernate:
@@ -36,7 +41,10 @@ spring:
     locations: classpath:db/migration
 
 server:
-  port: 8080
+  port: ${PORT:8080}               # Render indica el puerto en la variable PORT
+  # Render recibe el HTTPS y le pasa la solicitud a la app por HTTP. Con esto, Spring usa los headers
+  # X-Forwarded-* para saber la dirección original (por ejemplo, al armar el header Location).
+  forward-headers-strategy: framework
 
 # Reglas propias de la aplicación (se leen en BillingProperties). Los umbrales y los mensajes de WhatsApp
 # no están acá: los cambia el dueño desde Configuración y se guardan en la tabla settings.
@@ -66,5 +74,7 @@ megagym:
 
 # Swagger UI: recuerda el token cargado en "Authorize" aunque se recargue la página.
 springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}   # en producción se apaga
   swagger-ui:
     persist-authorization: true

@@ -4,6 +4,11 @@ import { clearSession, getSessionState } from '../auth/session'
 // En producción se define VITE_API_URL con la URL de Render.
 const API_URL = import.meta.env.VITE_API_URL ?? ''
 
+/** Despierta al servidor si estaba apagado por falta de uso. No importa si falla: es solo para ganar tiempo. */
+export function wakeServer() {
+  fetch(`${API_URL}/api/health/live`).catch(() => {})
+}
+
 /** Error con un mensaje en español listo para mostrar. status 0 = no hubo respuesta. */
 export class ApiError extends Error {
   readonly status: number
