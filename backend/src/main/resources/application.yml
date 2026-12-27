@@ -50,7 +50,7 @@ server:
 # no están acá: los cambia el dueño desde Configuración y se guardan en la tabla settings.
 megagym:
   billing:
-    late-fee-start: payment-date   # o previous-due-date. A confirmar con el dueño.
+    late-fee-start: payment-date   # o previous-due-date
 
   # Usuario administrador (se lee en AdminProperties). Los valores vienen del .env o del entorno.
   # Vacíos por defecto: si faltan, la app arranca igual pero avisa en el log que no hay usuario.
