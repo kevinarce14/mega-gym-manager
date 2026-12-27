@@ -7,6 +7,7 @@ import { PasswordSettings } from '../components/PasswordSettings'
 import { PillGroup } from '../components/PillGroup'
 import { PriceSettings } from '../components/PriceSettings'
 import { ThresholdSettings } from '../components/ThresholdSettings'
+import { isDemo } from '../lib/demo'
 import { useSettings } from '../lib/useSettings'
 
 const SECTIONS = [
@@ -17,15 +18,17 @@ const SECTIONS = [
 ]
 
 export function SettingsPage() {
+  // En la demo online todos comparten el usuario, así que no se puede cambiar la contraseña.
+  const sections = isDemo() ? SECTIONS.filter(({ key }) => key !== 'clave') : SECTIONS
   const [searchParams, setSearchParams] = useSearchParams()
-  const selected = SECTIONS.find(({ key }) => key === searchParams.get('ver'))?.key ?? 'precios'
+  const selected = sections.find(({ key }) => key === searchParams.get('ver'))?.key ?? 'precios'
 
   return (
     <>
       <h1 className="text-2xl font-bold">Configuración</h1>
       <PillGroup
         label="Elegir sección"
-        items={SECTIONS}
+        items={sections}
         selected={selected}
         onSelect={(key) => setSearchParams({ ver: key }, { replace: true })}
       />
