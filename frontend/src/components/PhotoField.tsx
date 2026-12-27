@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Member } from '../api/members'
+import { isDemo } from '../lib/demo'
 import { BlobImage } from './BlobImage'
 import { MemberAvatar } from './MemberAvatar'
 import { PhotoCropper } from './PhotoCropper'
@@ -21,6 +22,11 @@ export function PhotoField({ member, consent, onConsentChange, change, onChange 
   const [error, setError] = useState<string>()
   const savedMember = member?.hasPhoto ? member : undefined
   const hasPhoto = change instanceof Blob || (change === undefined && savedMember !== undefined)
+
+  // La demo online la usa cualquiera: el backend tampoco acepta fotos (ver DemoRestrictions).
+  if (isDemo()) {
+    return <p className="rounded-xl bg-neutral-100 p-3 text-neutral-700">En la demo no se pueden cargar fotos.</p>
+  }
 
   function choose(chosen?: File) {
     setError(undefined)
