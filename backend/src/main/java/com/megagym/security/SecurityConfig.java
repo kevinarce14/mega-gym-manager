@@ -70,7 +70,7 @@ public class SecurityConfig {
                 // Las reglas se evalúan en orden: gana la primera que coincide.
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/health", "/api/health/live").permitAll()
                         .requestMatchers(PUBLIC_DOCS).permitAll()
                         // /error: adonde Spring redirige internamente los errores; si no fuera público,
                         // un error cualquiera terminaría convertido en un 401.

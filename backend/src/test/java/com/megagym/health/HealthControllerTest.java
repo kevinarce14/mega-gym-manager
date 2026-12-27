@@ -1,6 +1,7 @@
 package com.megagym.health;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.OffsetDateTime;
@@ -38,6 +39,12 @@ class HealthControllerTest {
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.status").isEqualTo("UP");
+    }
+
+    @Test
+    void liveEsPublicoYNoConsultaLaBase() {
+        assertThat(mvc.get().uri("/api/health/live")).hasStatus(204);
+        verifyNoInteractions(healthService);
     }
 
     @Test
