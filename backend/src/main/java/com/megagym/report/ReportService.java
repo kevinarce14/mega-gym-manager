@@ -7,6 +7,7 @@ import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.megagym.fee.MemberBilling;
 import com.megagym.fee.MemberBillingService;
 import com.megagym.fee.MemberStatus;
+import com.megagym.fee.Payment;
 import com.megagym.fee.PaymentMethodTotal;
 import com.megagym.fee.PaymentRepository;
 import com.megagym.member.Member;
@@ -28,6 +30,7 @@ import com.megagym.member.MemberRepository;
 import com.megagym.member.MemberSummary;
 import com.megagym.price.PaymentMethod;
 import com.megagym.report.CashReport.MethodTotal;
+import com.megagym.report.CashReport.Payer;
 import com.megagym.report.DebtorsReport.Debtor;
 import com.megagym.report.MembersMovementReport.Movement;
 
@@ -65,7 +68,25 @@ public class ReportService {
         return new CashReport(month,
                 byMethod.stream().map(MethodTotal::total).reduce(BigDecimal.ZERO, BigDecimal::add),
                 byMethod.stream().mapToLong(MethodTotal::payments).sum(),
-                byMethod);
+                byMethod,
+                payers(month));
+    }
+
+    /** Un socio que pagó en varias partes (o varios meses juntos) ocupa una sola fila, con la suma. */
+    private List<Payer> payers(YearMonth month) {
+        // LinkedHashMap conserva el orden en que se agregan: el del primer pago de cada socio.
+        Map<Long, List<Payment>> byMember = paymentRepository
+                .findValidBetween(month.atDay(1), month.atEndOfMonth()).stream()
+                .collect(Collectors.groupingBy(payment -> payment.getFee().getMember().getId(),
+                        LinkedHashMap::new, Collectors.toList()));
+        List<Member> members = byMember.values().stream()
+                .map(payments -> payments.getFirst().getFee().getMember())
+                .toList();
+        Map<Long, MemberBilling> billings = billingService.of(members);
+
+        return members.stream()
+                .map(member -> payer(member, byMember.get(member.getId()), month, billings.get(member.getId())))
+                .toList();
     }
 
     /**
@@ -111,6 +132,15 @@ public class ReportService {
 
     private YearMonth orCurrent(YearMonth month) {
         return month != null ? month : YearMonth.now(clock);
+    }
+
+    private static Payer payer(Member member, List<Payment> payments, YearMonth month, MemberBilling billing) {
+        return new Payer(member.getId(), member.getFirstName(), member.getLastName(), member.isActive(),
+                payments.getFirst().getPaidAt(),
+                payments.stream().map(payment -> payment.getPaymentMethod().label()).distinct().toList(),
+                payments.stream().map(Payment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add),
+                YearMonth.from(member.getJoinedAt()).equals(month),
+                billing.hasDebt());
     }
 
     private static Long daysOverdue(LocalDate dueDate, LocalDate today) {

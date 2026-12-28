@@ -27,7 +27,8 @@ public class ReportController {
     /** Spring convierte "2026-12" en un YearMonth, igual que un id de texto en un Long. */
     @GetMapping("/cash")
     @Operation(summary = "Caja del mes",
-            description = "Total cobrado y desglose por medio de pago. Cuenta los pagos por su fecha, sin los anulados.")
+            description = "Total cobrado, desglose por medio de pago y socios que pagaron. "
+                    + "Cuenta los pagos por su fecha, sin los anulados.")
     @ApiResponse(responseCode = "200", description = "Caja del mes (en cero si no hubo cobros)")
     @ApiResponse(responseCode = "400", description = "El mes no tiene el formato AAAA-MM")
     public CashReport cash(
