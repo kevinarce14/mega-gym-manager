@@ -100,6 +100,37 @@ class ReportApiTest {
     }
 
     @Test
+    void laCajaListaUnaVezACadaSocioQuePagoEnElOrdenEnQuePagaron() {
+        Fee inParts = fee(member("Enpartes", MAY_1.minusYears(1)), MAY_1);
+        inParts.addPayment(new BigDecimal("20000"), PaymentMethod.CASH, MAY_1.plusDays(4));
+        inParts.addPayment(new BigDecimal("30000"), PaymentMethod.TRANSFER, MAY_31);
+        feeRepository.save(inParts);
+        Member left = member("Sefue", MAY_1);
+        Fee first = fee(left, MAY_1);
+        first.addPayment(new BigDecimal("55000"), PaymentMethod.CASH, MAY_1);
+        feeRepository.save(first);
+        left.deactivate();
+        Fee voided = fee(member("Anulado", MAY_1), MAY_1);
+        voided.addPayment(new BigDecimal("55000"), PaymentMethod.CASH, MAY_1).voidWith("Error");
+        feeRepository.save(voided);
+        Fee april = fee(member("Abril", MAY_1.minusDays(1)), MAY_1.minusDays(1));
+        april.addPayment(new BigDecimal("55000"), PaymentMethod.CASH, MAY_1.minusDays(1));
+        feeRepository.save(april);
+
+        var result = get("/api/reports/cash?month=2030-05");
+
+        assertThat(result).hasStatusOk().bodyJson().extractingPath("$.payers.length()").isEqualTo(2);
+        assertThat(result).bodyJson().isLenientlyEqualTo("""
+                { "total": 105000.00, "payers": [
+                    { "lastName": "Sefue", "active": false, "paidAt": "2030-05-01", "total": 55000.00,
+                      "paymentMethodLabels": ["Efectivo"], "joinedThisMonth": true, "hasDebt": false },
+                    { "lastName": "Enpartes", "active": true, "paidAt": "2030-05-05", "total": 50000.00,
+                      "paymentMethodLabels": ["Efectivo", "Transferencia"], "joinedThisMonth": false,
+                      "hasDebt": true } ] }
+                """);
+    }
+
+    @Test
     void sinMesUsaElActual() {
         String current = YearMonth.now(clock).toString();
 

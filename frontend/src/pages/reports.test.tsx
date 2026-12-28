@@ -7,6 +7,20 @@ import { renderApp } from '../test/renderApp'
 
 const previous = addMonths(currentMonth(), -1)
 
+const payer = (memberId: number, changes = {}) => ({
+  memberId,
+  firstName: 'Ana',
+  lastName: `Apellido${memberId}`,
+  active: true,
+  paidAt: '2026-12-02',
+  paymentMethodLabels: ['Efectivo'],
+  total: 55000,
+  joinedThisMonth: false,
+  hasDebt: false,
+  ...changes,
+})
+let payers: ReturnType<typeof payer>[]
+
 const cash = (month: string) => ({
   month,
   total: month === previous ? 60000 : 170000,
@@ -16,6 +30,7 @@ const cash = (month: string) => ({
     { paymentMethod: 'TRANSFER', paymentMethodLabel: 'Transferencia', total: 60000, payments: 1 },
     { paymentMethod: 'MERCADO_PAGO', paymentMethodLabel: 'Mercado Pago', total: 0, payments: 0 },
   ],
+  payers: month === previous ? [] : payers,
 })
 
 const debtor = (id: number, lastName: string, daysOverdue: number | null, balance: number) => ({
@@ -41,6 +56,7 @@ const fetchMock = vi.fn<typeof fetch>()
 let debtors: ReturnType<typeof debtor>[]
 
 beforeEach(() => {
+  payers = []
   debtors = [debtor(1, 'Gómez', 12, 35000), debtor(2, 'Pérez', null, 0), debtor(3, 'Sosa', 0, 5000)]
   vi.stubGlobal('fetch', fetchMock)
   fetchMock.mockReset()
@@ -77,6 +93,34 @@ test('la caja abre en el mes actual, con el total y cada medio de pago', async (
   expect(section.getByText('Efectivo').parentElement?.textContent).toContain('110.000')
   expect(section.getByText('Mercado Pago').parentElement?.textContent).toContain('0')
   expect(requests()).toEqual([`/api/reports/cash?month=${currentMonth()}`])
+})
+
+test('la caja numera a quienes pagaron, con sus etiquetas y el enlace a la ficha', async () => {
+  payers = [
+    payer(1, { joinedThisMonth: true }),
+    payer(2, { paymentMethodLabels: ['Efectivo', 'Transferencia'], hasDebt: true }),
+    payer(3, { active: false }),
+  ]
+  renderApp('/reportes')
+
+  const section = within(await screen.findByRole('region', { name: 'Quiénes pagaron' }))
+  expect(section.getByText('3 socios (1 nuevo)')).toBeTruthy()
+  const [first, second, third] = section.getAllByRole('listitem')
+  expect(first.textContent).toMatch(/^1\.Ana Apellido1Nuevo02\/12 · Efectivo.*55\.000$/)
+  expect(second.textContent).toMatch(/^2\.Ana Apellido2Con deuda02\/12 · Efectivo y Transferencia/)
+  expect(within(first).getByRole('link').getAttribute('href')).toBe('/socios/1')
+  expect(within(third).queryByRole('link')).toBeNull() // dado de baja: no tiene ficha
+})
+
+test('si pagaron muchos muestra los primeros 10 y permite ver todos', async () => {
+  payers = Array.from({ length: 12 }, (_, index) => payer(index + 1))
+  renderApp('/reportes')
+
+  const section = within(await screen.findByRole('region', { name: 'Quiénes pagaron' }))
+  expect(section.getAllByRole('listitem')).toHaveLength(10)
+  await userEvent.click(section.getByRole('button', { name: 'Ver los 12' }))
+  expect(section.getAllByRole('listitem')).toHaveLength(12)
+  expect(section.queryByRole('button')).toBeNull()
 })
 
 test('se puede ir a meses anteriores, pero no al futuro', async () => {
