@@ -1,6 +1,7 @@
 package com.megagym.report;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 
@@ -15,8 +16,28 @@ public record CashReport(
         BigDecimal total,
         long payments,
         @Schema(description = "Todos los medios de pago, aunque no tengan cobros")
-        List<MethodTotal> byMethod) {
+        List<MethodTotal> byMethod,
+        @Schema(description = "Socios que pagaron en el mes, uno por fila, en el orden en que pagaron")
+        List<Payer> payers) {
 
     public record MethodTotal(PaymentMethod paymentMethod, String paymentMethodLabel, BigDecimal total, long payments) {
+    }
+
+    public record Payer(
+            Long memberId,
+            String firstName,
+            String lastName,
+            @Schema(description = "false = hoy está dado de baja, así que no tiene ficha para abrir")
+            boolean active,
+            @Schema(description = "Fecha de su primer pago del mes")
+            LocalDate paidAt,
+            @Schema(description = "Medios de pago que usó, sin repetir", example = "[\"Efectivo\"]")
+            List<String> paymentMethodLabels,
+            @Schema(description = "Suma de sus pagos del mes")
+            BigDecimal total,
+            @Schema(description = "true = su fecha de alta es de ese mes")
+            boolean joinedThisMonth,
+            @Schema(description = "true = hoy debe un saldo, de cualquier mes")
+            boolean hasDebt) {
     }
 }

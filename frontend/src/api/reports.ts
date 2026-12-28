@@ -13,6 +13,21 @@ export type CashReport = {
     total: number
     payments: number
   }[]
+  /** Quiénes pagaron en el mes: uno por socio, en el orden en que pagaron. */
+  payers: Payer[]
+}
+
+export type Payer = {
+  memberId: number
+  firstName: string
+  lastName: string
+  /** false = hoy está dado de baja, y no tiene ficha para abrir. */
+  active: boolean
+  paidAt: string
+  paymentMethodLabels: string[]
+  total: number
+  joinedThisMonth: boolean
+  hasDebt: boolean
 }
 
 export type DebtorsReport = {

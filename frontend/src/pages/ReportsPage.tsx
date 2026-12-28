@@ -7,6 +7,7 @@ import { DebtorsReportView } from '../components/DebtorsReportView'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { MembersMovementView } from '../components/MembersMovementView'
 import { MonthPicker } from '../components/MonthPicker'
+import { PayersList } from '../components/PayersList'
 import { PillGroup } from '../components/PillGroup'
 import { currentMonth, isMonth } from '../lib/month'
 
@@ -52,7 +53,15 @@ function CashSection({ month }: { month: string }) {
     queryFn: ({ signal }) => fetchCashReport(month, signal),
     staleTime: 0,
   })
-  return <QueryResult query={query}>{(report) => <CashReportView report={report} />}</QueryResult>
+  return <QueryResult query={query}>
+      {(report) => (
+        <>
+          <CashReportView report={report} />
+          {/* key: al cambiar de mes, la lista vuelve a mostrarse acortada. */}
+          {report.payers.length > 0 && <PayersList key={report.month} month={report.month} payers={report.payers} />}
+        </>
+      )}
+    </QueryResult>
 }
 
 function DebtorsSection() {

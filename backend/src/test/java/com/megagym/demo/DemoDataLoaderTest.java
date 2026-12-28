@@ -3,6 +3,7 @@ package com.megagym.demo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -31,6 +32,7 @@ import com.megagym.config.TimeConfig;
 import com.megagym.dashboard.DashboardResponse.MemberCounts;
 import com.megagym.dashboard.DashboardService;
 import com.megagym.member.MemberRepository;
+import com.megagym.report.CashReport;
 import com.megagym.report.ReportService;
 
 /** La demo completa sobre una base real, "viajando" a fechas difíciles con un reloj que se puede mover. */
@@ -115,7 +117,10 @@ class DemoDataLoaderTest {
         assertThat(dashboardService.get().reminders()).hasSize(10);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM payments WHERE paid_at > ?", Long.class, today)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM payments WHERE voided", Long.class)).isEqualTo(1);
-        assertThat(reportService.cash(YearMonth.from(today)).total()).isPositive();
+        CashReport cash = reportService.cash(YearMonth.from(today));
+        assertThat(cash.total()).isPositive();
+        assertThat(cash.payers().stream().map(CashReport.Payer::total).reduce(BigDecimal.ZERO, BigDecimal::add))
+                .isEqualByComparingTo(cash.total());
     }
 
     @Test
