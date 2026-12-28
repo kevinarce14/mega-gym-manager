@@ -43,6 +43,8 @@ export type Movement = {
   date: string
   /** false = hoy está dado de baja, y no tiene ficha para abrir. */
   active: boolean
+  /** Hasta hoy no tiene ningún pago válido. */
+  neverPaid: boolean
 }
 
 export type MembersMovementReport = {
