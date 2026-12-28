@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -118,14 +119,26 @@ public class ReportService {
         LocalDate from = month.atDay(1);
         LocalDate to = month.atEndOfMonth();
 
+        // Incluye a los que después se dieron de baja: ese mes fueron un alta igual.
+        List<Member> joined = memberRepository.findByJoinedAtBetween(from, to);
+        List<MemberDeactivation> returned = deactivationRepository.findReactivatedBetween(from, to);
+        List<MemberDeactivation> left = deactivationRepository.findDeactivatedBetween(from, to);
+        Set<Long> neverPaid = neverPaid(Stream.concat(joined.stream(),
+                Stream.concat(returned.stream(), left.stream()).map(MemberDeactivation::getMember)));
+
         return new MembersMovementReport(month,
-                // Incluye a los que después se dieron de baja: ese mes fueron un alta igual.
-                byDate(memberRepository.findByJoinedAtBetween(from, to).stream()
-                        .map(member -> Movement.of(member, member.getJoinedAt()))),
-                byDate(deactivationRepository.findReactivatedBetween(from, to).stream()
-                        .map(deactivation -> movement(deactivation, deactivation.getReactivatedOn()))),
-                byDate(deactivationRepository.findDeactivatedBetween(from, to).stream()
-                        .map(deactivation -> movement(deactivation, deactivation.getDeactivatedOn()))));
+                byDate(joined, Function.identity(), Member::getJoinedAt, neverPaid),
+                byDate(returned, MemberDeactivation::getMember, MemberDeactivation::getReactivatedOn, neverPaid),
+                byDate(left, MemberDeactivation::getMember, MemberDeactivation::getDeactivatedOn, neverPaid));
+    }
+
+    /** Los ids de quienes no tienen ninguna cuota válida. */
+    private Set<Long> neverPaid(Stream<Member> members) {
+        // distinct: el mismo socio puede ser alta, baja y reactivación en un mismo mes.
+        return billingService.of(members.distinct().toList()).entrySet().stream()
+                .filter(entry -> entry.getValue().dueDate() == null)
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
     }
 
     // ----------------------------------------------------------------- auxiliares
@@ -147,11 +160,11 @@ public class ReportService {
         return dueDate == null ? null : Math.max(0, ChronoUnit.DAYS.between(dueDate, today));
     }
 
-    private static Movement movement(MemberDeactivation deactivation, LocalDate date) {
-        return Movement.of(deactivation.getMember(), date);
-    }
-
-    private static List<Movement> byDate(Stream<Movement> movements) {
-        return movements.sorted(Comparator.comparing(Movement::date).thenComparing(Movement::memberId)).toList();
+    private static <T> List<Movement> byDate(List<T> rows, Function<T, Member> member, Function<T, LocalDate> date,
+            Set<Long> neverPaid) {
+        return rows.stream()
+                .map(row -> Movement.of(member.apply(row), date.apply(row), neverPaid.contains(member.apply(row).getId())))
+                .sorted(Comparator.comparing(Movement::date).thenComparing(Movement::memberId))
+                .toList();
     }
 }
