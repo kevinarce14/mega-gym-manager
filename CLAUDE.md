@@ -127,7 +127,7 @@ Los umbrales (3 días, 2 meses) son configurables.
 ### 5.6 Reportes
 - **Caja del mes:** total cobrado, desglosado por medio de pago, con selector de mes. Debajo, la lista numerada de **quiénes pagaron** ese mes, como en el libro: una fila por socio (con la suma de sus pagos), en orden de pago, con fecha, medio y monto, y las etiquetas "Nuevo" (alta de ese mes) y "Con deuda" (hoy).
 - **Pagos pendientes** (antes "Morosos"): socios vencidos o con deuda, con días de atraso y monto adeudado.
-- **Altas y bajas del mes.**
+- **Altas y bajas del mes.** Las altas que todavía no pagaron llevan la etiqueta "Sin pagos": por eso puede haber más altas que "nuevos" en la caja.
 - (Opcional) Exportar a Excel o CSV.
 
 ## 6. Arquitectura y tecnologías

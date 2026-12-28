@@ -50,6 +50,7 @@ const movement = (memberId: number, lastName: string, active: boolean) => ({
   lastName,
   date: '2026-12-10',
   active,
+  neverPaid: true,
 })
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -165,6 +166,9 @@ test('altas y bajas: solo se puede abrir la ficha de los socios activos', async 
   expect(screen.getByText('Sefue, Luis')).toBeTruthy()
   expect(screen.queryByRole('link', { name: 'Sefue, Luis' })).toBeNull()
   expect(screen.queryByRole('region', { name: 'Volvieron' })).toBeNull()
+  // "Sin pagos" se muestra solo en las altas.
+  expect(within(screen.getByRole('region', { name: 'Altas' })).getByText('Sin pagos')).toBeTruthy()
+  expect(within(screen.getByRole('region', { name: 'Bajas' })).queryByText('Sin pagos')).toBeNull()
   expect(requests()).toEqual([`/api/reports/members-movement?month=${previous}`])
 })
 

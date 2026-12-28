@@ -25,10 +25,13 @@ public record MembersMovementReport(
             String lastName,
             LocalDate date,
             @Schema(description = "false = hoy está dado de baja, así que no tiene ficha para abrir")
-            boolean active) {
+            boolean active,
+            @Schema(description = "true = hasta hoy no tiene ningún pago válido")
+            boolean neverPaid) {
 
-        static Movement of(Member member, LocalDate date) {
-            return new Movement(member.getId(), member.getFirstName(), member.getLastName(), date, member.isActive());
+        static Movement of(Member member, LocalDate date, boolean neverPaid) {
+            return new Movement(member.getId(), member.getFirstName(), member.getLastName(), date,
+                    member.isActive(), neverPaid);
         }
     }
 }

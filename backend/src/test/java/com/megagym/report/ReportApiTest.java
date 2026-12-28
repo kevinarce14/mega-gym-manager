@@ -189,6 +189,29 @@ class ReportApiTest {
     }
 
     @Test
+    void lasAltasIndicanQuienTodaviaNoPago() {
+        Fee paid = fee(member("Pago", MAY_1), MAY_1);
+        paid.addPayment(new BigDecimal("20000"), PaymentMethod.CASH, MAY_1);
+        feeRepository.save(paid);
+        Fee voided = fee(member("Anulado", MAY_1.plusDays(1)), MAY_1);
+        voided.addPayment(new BigDecimal("55000"), PaymentMethod.CASH, MAY_1).voidWith("Error");
+        feeRepository.save(voided);
+        // Se fue y volvió dos veces en el mismo mes: aparece repetido y no tiene que romper el reporte.
+        Member twice = member("Dosveces", MAY_1.plusDays(2));
+        for (int day : new int[] {10, 20}) {
+            MemberDeactivation closed = new MemberDeactivation(twice, MAY_1.withDayOfMonth(day));
+            closed.reactivatedOn(MAY_1.withDayOfMonth(day + 1));
+            deactivationRepository.save(closed);
+        }
+
+        var result = get("/api/reports/members-movement?month=2030-05");
+
+        assertThat(result).hasStatusOk().bodyJson().extractingPath("$.joined[*].neverPaid").asArray()
+                .containsExactly(false, true, true);
+        assertThat(result).bodyJson().extractingPath("$.returned[*].neverPaid").asArray().containsExactly(true, true);
+    }
+
+    @Test
     void darDeBajaQuedaEnElReporteSalvoQueSeDeshagaElMismoDia() {
         Long id = member("Equivocado", LocalDate.of(2020, 1, 1)).getId();
         String leftIds = "$.left[?(@.memberId == " + id + ")]";
