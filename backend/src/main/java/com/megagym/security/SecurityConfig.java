@@ -71,6 +71,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health", "/api/health/live").permitAll()
+                        // El socio acepta el uso de su foto desde su teléfono: lo protege el código del enlace.
+                        .requestMatchers("/api/public/**").permitAll()
                         .requestMatchers(PUBLIC_DOCS).permitAll()
                         // /error: adonde Spring redirige internamente los errores; si no fuera público,
                         // un error cualquiera terminaría convertido en un 401.

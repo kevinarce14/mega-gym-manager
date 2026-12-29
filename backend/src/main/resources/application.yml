@@ -8,8 +8,8 @@ spring:
   # Se prueban dos rutas según desde dónde se ejecute la app.
   config:
     import:
-      - optional:file:../.env[.properties]   # ejecutando desde backend/
-      - optional:file:.env[.properties]      # ejecutando desde la raíz
+      - optional:file:../.env[.properties][encoding=utf-8]   # ejecutando desde backend/
+      - optional:file:.env[.properties][encoding=utf-8]      # ejecutando desde la raíz
 
   # ${VARIABLE:valor_por_defecto} -> lee una variable de entorno (o del .env).
   datasource:
@@ -51,6 +51,12 @@ server:
 megagym:
   billing:
     late-fee-start: payment-date   # o previous-due-date
+
+  # Quién responde por los datos de los socios: aparece en el aviso que aceptan (se lee en PrivacyProperties).
+  privacy:
+    owner-name: ${PRIVACY_OWNER_NAME:}
+    address: ${PRIVACY_ADDRESS:}
+    contact: ${PRIVACY_CONTACT:}
 
   # Usuario administrador (se lee en AdminProperties). Los valores vienen del .env o del entorno.
   # Vacíos por defecto: si faltan, la app arranca igual pero avisa en el log que no hay usuario.

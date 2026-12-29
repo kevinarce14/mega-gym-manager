@@ -38,7 +38,18 @@ test('se entra con un botón, avisa que es una demo y no ofrece cambiar la contr
 })
 
 test('no se pueden cargar fotos', async () => {
-  renderApp('/socios/nuevo')
+  const login = fetchMock.getMockImplementation()!
+  const member = {
+    id: 7,
+    firstName: 'Ana',
+    lastName: 'Gómez',
+    hasPhoto: false,
+    photoConsent: { accepted: true, decidedOn: '2026-12-01', method: 'DIGITAL', createdAt: '2026-12-01T12:00:00Z' },
+  }
+  fetchMock.mockImplementation(async (url, init) =>
+    String(url).endsWith('/members/7') ? Response.json(member) : login(url, init),
+  )
+  renderApp('/socios/7/foto')
   await userEvent.click(screen.getByRole('button', { name: 'Entrar a la demo' }))
 
   expect(await screen.findByText('En la demo no se pueden cargar fotos.')).toBeTruthy()

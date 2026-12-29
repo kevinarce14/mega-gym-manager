@@ -19,11 +19,14 @@ public class MemberPhotoService {
 
     private final MemberRepository memberRepository;
     private final MemberPhotoRepository photoRepository;
+    private final PhotoConsentRepository consentRepository;
     private final Clock clock;
 
-    public MemberPhotoService(MemberRepository memberRepository, MemberPhotoRepository photoRepository, Clock clock) {
+    public MemberPhotoService(MemberRepository memberRepository, MemberPhotoRepository photoRepository,
+            PhotoConsentRepository consentRepository, Clock clock) {
         this.memberRepository = memberRepository;
         this.photoRepository = photoRepository;
+        this.consentRepository = consentRepository;
         this.clock = clock;
     }
 
@@ -32,7 +35,9 @@ public class MemberPhotoService {
     public void save(Long memberId, byte[] content) {
         Member member = memberRepository.findByIdAndActiveTrue(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un socio activo con id " + memberId + "."));
-        if (!member.isPhotoConsent()) {
+        boolean accepted = consentRepository.findFirstByMemberIdOrderByIdDesc(memberId)
+                .map(PhotoConsent::isAccepted).orElse(false);
+        if (!accepted) {
             throw new BusinessRuleException("Para guardar la foto, el socio tiene que haber aceptado.");
         }
         if (content.length > MAX_SIZE_BYTES) {

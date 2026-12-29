@@ -70,7 +70,7 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
 - **Opcionales:** foto de perfil, fecha de nacimiento, email, notas.
 - Se puede registrar un socio con solo los datos obligatorios y **completar el resto otro día**. Los socios cargados sin DNI antes de que fuera obligatorio figuran como "Registro incompleto" hasta que se les agregue; se pueden editar igual, pero un DNI ya cargado no se puede borrar.
 - **Fecha de alta:** se guarda automáticamente (editable).
-- **Foto tipo carnet (cara del socio):** es clave para el dueño, que reconoce a la gente por la cara y no por el nombre. Se saca **en el momento con la cámara del celular** desde el formulario. Es **opcional**: si el socio no quiere, se registra igual sin foto. Se guarda una casilla `photo_consent` (el socio aceptó). En la lista de socios, en el panel y en "Registrar pago", la foto se muestra **grande y visible** junto al nombre.
+- **Foto tipo carnet (cara del socio):** es clave para el dueño, que reconoce a la gente por la cara y no por el nombre. Se saca **en el momento con la cámara del celular**, en el paso que sigue a los datos. Es **obligatoria para el dueño, no para el socio**: al registrar hay que sacar la foto o elegir "El socio no quiso foto". Para guardarla, el socio tiene que haber aceptado (ver "Consentimiento" en la sección 10). En la lista de socios, en el panel y en "Registrar pago", la foto se muestra **grande y visible** junto al nombre.
 - **No se guarda foto del DNI** (ver sección 10, datos personales). Solo el número.
 - El DNI es único. En la base la columna sigue aceptando vacío por los socios viejos.
 - **Teléfono:** se guarda normalizado en formato internacional para WhatsApp (`549` + código de área sin 0 + número sin 15). Ejemplo: `11 3060-1712` → `5491130601712`. El formulario acepta el formato local y lo convierte.
@@ -173,9 +173,11 @@ mega-gym/
 
 ## 7. Modelo de datos (inicial)
 
-- **members**: `id`, `first_name`, `last_name`, `phone`, `dni` (nullable, unique), `has_photo`, `photo_consent`, `birth_date`, `email`, `notes`, `joined_at`, `active`, `created_at`, `updated_at`.
+- **members**: `id`, `first_name`, `last_name`, `phone`, `dni` (nullable, unique), `has_photo`, `birth_date`, `email`, `notes`, `joined_at`, `active`, `created_at`, `updated_at`.
 - **member_deactivations** (bajas): `id`, `member_id`, `deactivated_on`, `reactivated_on` (null = sigue dado de baja). Historial para el reporte de altas y bajas.
 - **member_photos**: `member_id` (PK y FK a members), `content` (`bytea`), `content_type`, `size_bytes`, `updated_at`.
+- **photo_consents** (decisiones sobre la foto; solo se agregan): `id`, `member_id`, `accepted`, `decided_on`, `method` (`PAPER` | `DIGITAL`), `notice_version`, `notice_text` (si fue digital), `guardian_name`, `guardian_dni`, `created_at`.
+- **consent_links** (enlace temporal del QR): `id`, `member_id`, `token_hash` (nunca el código en claro), `minor`, `expires_at` (15 min), `failed_attempts` (máx. 5), `used_at`.
 - **fees** (cuotas): `id`, `member_id`, `period_start`, `period_end`, `amount_due`, `payment_method` (con el que se fijó el precio), `status` (`PAID` | `PARTIAL`), `created_at`.
 - **payments**: `id`, `fee_id`, `paid_at`, `amount`, `payment_method` (`CASH` | `TRANSFER` | `MERCADO_PAGO`), `voided` (boolean), `void_reason`, `created_at`.
 - **prices**: `id`, `payment_method`, `amount`, `valid_from` (historial; el vigente es el más reciente).
@@ -187,7 +189,9 @@ mega-gym/
 ## 8. API REST (inicial)
 
 - `POST /api/auth/login` · `GET /api/auth/me` · `PUT /api/auth/password` · (planificado) `POST /api/auth/google`
-- `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · `POST /api/members/{id}/reactivate` · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo`
+- `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · `POST /api/members/{id}/reactivate` · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo` · `GET/POST /api/members/{id}/photo-consents` · `POST /api/members/{id}/consent-links` (código del QR)
+- `GET /api/photo-notice` (aviso vigente)
+- **Sin login:** `GET/POST /api/public/consents/{token}` (el socio lee el aviso y responde desde su teléfono)
 - `GET /api/members/{id}/fees` · `POST /api/members/{id}/fees` (nueva cuota con su primer pago; admite `months` para adelantados) · `GET /api/members/{id}/fees/preview?paymentMethod=&months=&paidAt=` (calcula fechas y total sin registrar)
 - `POST /api/fees/{id}/payments` (pago a una cuota parcial) · `POST /api/payments/{id}/void`
 - `GET /api/dashboard` (contadores por estado + recordatorios del día)
@@ -204,7 +208,8 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 2. **Inicio (panel):** contadores (al día, por vencer, vencidos, con deuda), lista **"Recordatorios para hoy"** con botón de WhatsApp en cada socio, y botón grande **"Registrar pago"**.
 3. **Socios:** buscador por nombre, apellido o DNI (búsqueda instantánea), filtros por estado y "registro incompleto", lista con foto, nombre, estado (color) y vencimiento.
 4. **Ficha del socio:** datos, estado, vencimiento, saldo, historial de cuotas y pagos, botones "Registrar pago", "Enviar recordatorio" y "Editar".
-5. **Nuevo/editar socio:** formulario con obligatorios arriba y opcionales en un bloque "Más datos" que se puede completar después. Subir o sacar foto con la cámara del celular.
+5. **Nuevo/editar socio:** formulario con obligatorios arriba y opcionales en un bloque "Más datos" que se puede completar después. El alta sigue con **Foto del socio** (permiso con el QR, con la hoja firmada o "no quiso foto"; después la cámara) y termina en el pago. A esa pantalla también se llega desde la ficha.
+   - **`/permiso`** (sin login): lo que abre el socio con el QR. El código va después del `#` para que no quede en los registros del servidor.
 6. **Registrar pago:** elegir socio (buscador; si no aparece, "Registrar socio nuevo" lleva al alta con lo buscado ya completado y vuelve al pago), medio de pago (completa el monto sugerido), cantidad de meses, monto entregado (si es menor, avisa que queda saldo) y confirmación con la nueva fecha de vencimiento.
 7. **Reportes:** caja del mes, pagos pendientes, altas y bajas.
 8. **Configuración:** precios, plantillas de WhatsApp, umbrales y cambio de contraseña.
@@ -220,6 +225,10 @@ Documentar todo en Swagger (`/swagger-ui.html`).
   - Guardar solo los datos necesarios. Por eso **no se guarda la foto del DNI**: el número alcanza para identificar al socio, y la imagen del documento es un dato innecesario y riesgoso si se filtra.
   - Avisar al socio para qué se usan sus datos (por ejemplo, un cartel o una línea en el formulario) y obtener su consentimiento.
   - **Fotos de los socios:** se guardan en la base (Neon) y se sirven **solo a través del backend autenticado**, nunca con URLs públicas. Comprimidas y en tamaño chico. Solo se usan para que el dueño identifique al socio: **no** usar reconocimiento facial ni compartirlas. Cuando un socio se da de baja o lo pide, se debe poder **borrar su foto**.
+  - **Consentimiento para la foto** (Ley 25.326, art. 5; Código Civil y Comercial, art. 53): el socio acepta desde su teléfono con un QR, o firmando una hoja. Por un menor de 18 acepta un adulto, con su nombre y DNI. Cada decisión se guarda en `photo_consents` con fecha, medio y versión del aviso, y **nunca se modifica ni se borra**: vale la última. Si retira el permiso, la foto se borra.
+  - Si cambia el texto del aviso (`photo-notice/v1.txt`), crear un archivo nuevo y subir `PhotoConsent.NOTICE_VERSION`: lo ya aceptado queda con su versión.
+  - No anotar datos de salud (lesiones, enfermedades) en las notas: son datos sensibles.
+  - La base la inscribe el dueño en el registro de la AAIP (gratis, una sola vez).
   - Proteger el acceso: login obligatorio, contraseña con BCrypt, JWT con expiración, HTTPS en producción.
 - Secretos (contraseña de la base, clave JWT, credenciales de almacenamiento) **solo en variables de entorno**. Nunca en el repositorio. Incluir `.env.example`.
 - CORS restringido al dominio del frontend.

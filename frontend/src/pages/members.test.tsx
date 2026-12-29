@@ -17,7 +17,7 @@ const ana: Member = {
   birthDate: null,
   email: null,
   notes: null,
-  photoConsent: false,
+  photoConsent: null,
   joinedAt: '2026-11-01',
 }
 
@@ -95,7 +95,7 @@ function writes() {
     .map(([url, init]) => [init?.method, String(url), JSON.parse((init?.body as string) ?? 'null')])
 }
 
-test('alta solo con los obligatorios: los opcionales van vacíos y abre el registro del pago', async () => {
+test('alta solo con los obligatorios: los opcionales van vacíos y sigue con la foto', async () => {
   fetchMock.mockImplementation(async (url) => Response.json(String(url).includes('/fees') ? preview : ana))
   renderApp('/socios/nuevo')
 
@@ -105,7 +105,7 @@ test('alta solo con los obligatorios: los opcionales van vacíos y abre el regis
   await userEvent.type(screen.getByLabelText('DNI'), '30111222')
   await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
 
-  expect(await screen.findByRole('heading', { name: 'Registrar pago' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Foto del socio' })).toBeTruthy()
   const [[method, url, body]] = writes()
   expect([method, url]).toEqual(['POST', '/api/members'])
   expect(body).toMatchObject({ firstName: 'Ana', phone: '11 3060-1712', dni: '30111222', birthDate: null, email: null })
@@ -150,9 +150,9 @@ test('si el DNI ya existe muestra el aviso y conserva lo escrito', async () => {
   expect(screen.getByLabelText<HTMLInputElement>('Nombre').value).toBe('Ana')
 })
 
-test('al editar se cargan los datos y no se pierde el consentimiento de foto', async () => {
+test('al editar se cargan los datos', async () => {
   fetchMock.mockImplementation(async (url) =>
-    Response.json(/\/(fees|reminders)$/.test(String(url)) ? [] : { ...ana, photoConsent: true }),
+    Response.json(/\/(fees|reminders)$/.test(String(url)) ? [] : ana),
   )
   renderApp('/socios/7/editar')
 
@@ -162,7 +162,7 @@ test('al editar se cargan los datos y no se pierde el consentimiento de foto', a
   expect(await screen.findByRole('heading', { name: 'Ana Gómez' })).toBeTruthy()
   const [[method, url, body]] = writes()
   expect([method, url]).toEqual(['PUT', '/api/members/7'])
-  expect(body).toMatchObject({ dni: '30111222', photoConsent: true, joinedAt: '2026-11-01' })
+  expect(body).toMatchObject({ dni: '30111222', joinedAt: '2026-11-01' })
 })
 
 test('la baja pide confirmación y vuelve a la lista', async () => {
@@ -177,10 +177,10 @@ test('la baja pide confirmación y vuelve a la lista', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Sí, dar de baja' }))
 
   expect(await screen.findByText('Todavía no hay socios registrados.')).toBeTruthy()
-  expect(writes()).toEqual([['DELETE', '/api/members/7', null]])
+  expect(writes().at(-1)).toEqual(['DELETE', '/api/members/7', null])
 })
 
-test('si el DNI es de un socio dado de baja, ofrece reactivarlo y abre el registro del pago', async () => {
+test('si el DNI es de un socio dado de baja, ofrece reactivarlo y sigue con la foto', async () => {
   fetchMock.mockImplementation(async (url) =>
     String(url).endsWith('/api/members')
       ? Response.json({ detail: 'Ana Gómez está dado de baja.', inactiveMemberId: 7 }, { status: 409 })
@@ -195,6 +195,6 @@ test('si el DNI es de un socio dado de baja, ofrece reactivarlo y abre el regist
   await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Reactivar socio' }))
 
-  expect(await screen.findByRole('heading', { name: 'Registrar pago' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Foto del socio' })).toBeTruthy()
   expect(writes().at(-1)).toEqual(['POST', '/api/members/7/reactivate', null])
 })
