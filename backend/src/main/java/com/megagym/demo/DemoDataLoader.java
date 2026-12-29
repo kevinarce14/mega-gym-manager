@@ -30,6 +30,8 @@ import com.megagym.member.MemberPhotoService;
 import com.megagym.member.MemberRepository;
 import com.megagym.member.MemberRequest;
 import com.megagym.member.MemberService;
+import com.megagym.member.PhotoConsentRequest;
+import com.megagym.member.PhotoConsentService;
 import com.megagym.price.PaymentMethod;
 import com.megagym.price.Price;
 import com.megagym.price.PriceRepository;
@@ -58,6 +60,7 @@ public class DemoDataLoader {
     private final MemberService memberService;
     private final FeeService feeService;
     private final MemberPhotoService photoService;
+    private final PhotoConsentService consentService;
     private final PriceService priceService;
     private final MemberRepository memberRepository;
     private final MemberDeactivationRepository deactivationRepository;
@@ -67,13 +70,14 @@ public class DemoDataLoader {
     private final Clock clock;
 
     public DemoDataLoader(DemoProperties properties, MemberService memberService, FeeService feeService,
-            MemberPhotoService photoService, PriceService priceService, MemberRepository memberRepository,
-            MemberDeactivationRepository deactivationRepository, PriceRepository priceRepository,
-            ReminderLogRepository reminderRepository, EntityManager entityManager, Clock clock) {
+            MemberPhotoService photoService, PhotoConsentService consentService, PriceService priceService,
+            MemberRepository memberRepository, MemberDeactivationRepository deactivationRepository,
+            PriceRepository priceRepository, ReminderLogRepository reminderRepository, EntityManager entityManager, Clock clock) {
         this.properties = properties;
         this.memberService = memberService;
         this.feeService = feeService;
         this.photoService = photoService;
+        this.consentService = consentService;
         this.priceService = priceService;
         this.memberRepository = memberRepository;
         this.deactivationRepository = deactivationRepository;
@@ -123,7 +127,10 @@ public class DemoDataLoader {
 
         Long memberId = memberService.create(request(demo, number, joinedAt)).id();
         if (demo.getPhoto() != null) {
+            consentService.register(memberId, new PhotoConsentRequest(true, joinedAt, null, null));
             photoService.save(memberId, readPhoto(demo.getPhoto()));
+        } else if (demo.isWithDni()) { // a los de registro incompleto todavía no se les preguntó
+            consentService.register(memberId, new PhotoConsentRequest(false, null, null, null));
         }
         if (plan != null) {
             registerPayments(memberId, demo, plan);
@@ -158,8 +165,7 @@ public class DemoDataLoader {
         String email = number % 3 == 0 ? null : "socio%02d@example.com".formatted(number);
         LocalDate birthDate = LocalDate.of(1965 + number * 7 % 42, 1 + number * 5 % 12, 1 + number * 11 % 28);
         return new MemberRequest(demo.getFirstName(), demo.getLastName(), phone, dni,
-                demo.isWithDni() ? birthDate : null, demo.isWithDni() ? email : null, demo.getNotes(),
-                demo.getPhoto() != null, joinedAt);
+                demo.isWithDni() ? birthDate : null, demo.isWithDni() ? email : null, demo.getNotes(), joinedAt);
     }
 
     private void registerPayments(Long memberId, DemoMember demo, PaymentPlan plan) {

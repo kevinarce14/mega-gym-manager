@@ -43,7 +43,7 @@ class MemberServiceTest {
     private MemberDeactivationRepository deactivationRepository;
 
     @Mock
-    private MemberPhotoRepository photoRepository;
+    private PhotoConsentRepository consentRepository;
 
     @Mock
     private MemberBillingService billingService;
@@ -54,11 +54,11 @@ class MemberServiceTest {
     void setUp() {
         Clock fixedClock = Clock.fixed(ZonedDateTime.of(TODAY.atTime(10, 0), ZONE).toInstant(), ZONE);
         // Inyección por constructor "a mano": así de simple es testear sin Spring.
-        service = new MemberService(repository, deactivationRepository, photoRepository, billingService, fixedClock);
+        service = new MemberService(repository, deactivationRepository, consentRepository, billingService, fixedClock);
     }
 
     private static MemberRequest request(String phone, String dni) {
-        return new MemberRequest("  Juan  Carlos ", " Pérez ", phone, dni, null, null, null, false, null);
+        return new MemberRequest("  Juan  Carlos ", " Pérez ", phone, dni, null, null, null, null);
     }
 
     private static Member existingMember() {
@@ -98,7 +98,7 @@ class MemberServiceTest {
         @Test
         void respetaLaFechaDeAltaIndicada() {
             LocalDate joinedAt = LocalDate.of(2026, 11, 1);
-            MemberRequest request = new MemberRequest("Juan", "Pérez", "11 3060-1712", null, null, null, null, false, joinedAt);
+            MemberRequest request = new MemberRequest("Juan", "Pérez", "11 3060-1712", null, null, null, null, joinedAt);
 
             assertThat(service.create(request).joinedAt()).isEqualTo(joinedAt);
         }
@@ -106,7 +106,7 @@ class MemberServiceTest {
         @Test
         void normalizaDniConPuntosYCamposOpcionales() {
             MemberRequest request = new MemberRequest("Juan", "Pérez", "11 3060-1712", "30.111.222",
-                    LocalDate.of(1990, 5, 3), "  Juan@Mail.COM ", "   ", true, null);
+                    LocalDate.of(1990, 5, 3), "  Juan@Mail.COM ", "   ", null);
 
             MemberResponse response = service.create(request);
 
@@ -114,7 +114,7 @@ class MemberServiceTest {
             assertThat(response.incomplete()).isFalse();
             assertThat(response.email()).isEqualTo("juan@mail.com");
             assertThat(response.notes()).isNull();
-            assertThat(response.photoConsent()).isTrue();
+            assertThat(response.photoConsent()).isNull(); // todavía no se le preguntó
         }
     }
 

@@ -1,4 +1,5 @@
 import { apiRequest, apiRequestBlob } from './client'
+import type { PhotoConsent } from './consents'
 
 export type MemberStatus = 'UP_TO_DATE' | 'DUE_SOON' | 'OVERDUE' | 'INACTIVE'
 
@@ -28,7 +29,8 @@ export type Member = MemberSummary & {
   birthDate: string | null
   email: string | null
   notes: string | null
-  photoConsent: boolean
+  /** Su última decisión sobre la foto. null = todavía no se le preguntó. */
+  photoConsent: PhotoConsent | null
   joinedAt: string
 }
 
@@ -77,7 +79,6 @@ export type MemberInput = {
   birthDate: string | null
   email: string | null
   notes: string | null
-  photoConsent: boolean
   /** null = hoy al crear; al editar, se conserva la que tenía. */
   joinedAt: string | null
 }

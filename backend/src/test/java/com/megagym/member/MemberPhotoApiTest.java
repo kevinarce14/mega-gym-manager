@@ -3,6 +3,7 @@ package com.megagym.member;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 
+import java.time.Instant;
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +40,9 @@ class MemberPhotoApiTest {
     @Autowired
     private MemberRepository memberRepository;
 
+    @Autowired
+    private PhotoConsentRepository consentRepository;
+
     private String memberUri;
     private String photoUri;
 
@@ -46,8 +50,10 @@ class MemberPhotoApiTest {
     void createMember() {
         // Directo por el repositorio: los tests sin sesión no podrían crearlo por la API.
         Member member = new Member("Ana", "Gómez", "5491130601712", LocalDate.of(2026, 12, 1));
-        member.setPhotoConsent(true);
-        memberUri = "/api/members/" + memberRepository.save(member).getId();
+        Long id = memberRepository.save(member).getId();
+        consentRepository.save(PhotoConsent.accepted(id, ConsentMethod.PAPER, LocalDate.of(2026, 12, 1), null, null,
+                Instant.now()));
+        memberUri = "/api/members/" + id;
         photoUri = memberUri + "/photo";
     }
 
@@ -99,12 +105,16 @@ class MemberPhotoApiTest {
     void siElSocioRetiraSuConsentimientoSeBorraLaFoto() throws Exception {
         upload(JPEG);
 
-        assertThat(mvc.put().uri(memberUri).contentType(MediaType.APPLICATION_JSON).content("""
-                { "firstName": "Ana", "lastName": "Gómez", "phone": "11 3060-1712", "photoConsent": false }
-                """)).hasStatusOk();
+        assertThat(mvc.post().uri(memberUri + "/photo-consents").contentType(MediaType.APPLICATION_JSON)
+                .content("{ \"accepted\": false }")).hasStatus(201);
 
         assertThat(hasPhoto()).isEqualTo(false);
         assertThat(getPhoto()).hasStatus(404);
+        assertThat(upload(JPEG)).hasStatus(400); // y no se puede volver a cargar
+        // La aceptación anterior queda en el historial.
+        assertThat(mvc.get().uri(memberUri + "/photo-consents")).hasStatusOk().bodyJson()
+                .extractingPath("$[*].accepted").asArray().containsExactly(false, true);
+        assertThat(mvc.get().uri(memberUri)).bodyJson().extractingPath("$.photoConsent.accepted").isEqualTo(false);
     }
 
     @Test
@@ -112,7 +122,7 @@ class MemberPhotoApiTest {
         upload(JPEG);
 
         mvc.put().uri(memberUri).contentType(MediaType.APPLICATION_JSON).content("""
-                { "firstName": "Ana María", "lastName": "Gómez", "phone": "11 3060-1712", "photoConsent": true }
+                { "firstName": "Ana María", "lastName": "Gómez", "phone": "11 3060-1712" }
                 """).exchange();
 
         assertThat(hasPhoto()).isEqualTo(true);
@@ -132,9 +142,28 @@ class MemberPhotoApiTest {
     }
 
     @Test
+    void registrarLaDecisionValidaLosDatos() {
+        String uri = memberUri + "/photo-consents";
+        assertThat(mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON).content("{}")).hasStatus(400)
+                .bodyJson().extractingPath("$.errors.accepted").isEqualTo("Indicá si el socio aceptó");
+        assertThat(mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON)
+                .content("{ \"accepted\": true, \"signedOn\": \"2999-01-01\" }")).hasStatus(400);
+        assertThat(mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON).content("""
+                { "accepted": true, "signedOn": "2026-12-02", "guardianName": "Rosa  Gómez", "guardianDni": "20.111.222" }
+                """)).hasStatus(201).bodyJson().isLenientlyEqualTo("""
+                { "accepted": true, "decidedOn": "2026-12-02", "method": "PAPER", "noticeVersion": 1,
+                  "guardianName": "Rosa Gómez", "guardianDni": "20111222" }
+                """);
+        assertThat(mvc.get().uri("/api/members/999999/photo-consents")).hasStatus(404);
+    }
+
+    @Test
     @WithAnonymousUser
     void sinSesionNoSeAccede() {
         assertThat(getPhoto()).hasStatus(401);
         assertThat(upload(JPEG)).hasStatus(401);
+        assertThat(mvc.get().uri(memberUri + "/photo-consents")).hasStatus(401);
+        assertThat(mvc.post().uri(memberUri + "/photo-consents").contentType(MediaType.APPLICATION_JSON)
+                .content("{ \"accepted\": true }")).hasStatus(401);
     }
 }

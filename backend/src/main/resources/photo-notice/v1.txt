@@ -1,0 +1,11 @@
+{gimnasio} quiere guardar una foto de tu cara para reconocerte cuando venís a entrenar o a pagar. No se usa para nada más: no se publica, no se comparte y no se hace reconocimiento facial.
+
+Es opcional. Si preferís que no, te podés anotar y entrenar igual.
+
+El responsable de tus datos es {responsable}, con domicilio en {domicilio}.
+
+La foto se guarda junto con tu nombre, DNI, teléfono, los demás datos de tu ficha y tus pagos, que se usan para administrar tu cuota y mandarte recordatorios. Solo se accede con usuario y contraseña. Los servidores están en Estados Unidos, un país que Argentina no incluye entre los que tienen protección de datos adecuada: al aceptar, también autorizás que se guarden ahí.
+
+La foto se conserva mientras seas socio. Si te das de baja o retirás tu permiso, la borramos. Puede quedar hasta 90 días más en las copias de seguridad, que están cifradas.
+
+Podés pedir ver, corregir o borrar tus datos, o retirar tu permiso cuando quieras, en el gimnasio o en {contacto}. Si no te responden, podés reclamar ante la Agencia de Acceso a la Información Pública, el organismo de control de la Ley 25.326.

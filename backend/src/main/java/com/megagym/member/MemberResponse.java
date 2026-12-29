@@ -5,6 +5,8 @@ import java.time.LocalDate;
 
 import com.megagym.fee.MemberBilling;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /** Datos de un socio que devuelve la API. Nunca se expone la entidad JPA directamente. */
 public record MemberResponse(
         Long id,
@@ -16,7 +18,8 @@ public record MemberResponse(
         String email,
         String notes,
         boolean hasPhoto,
-        boolean photoConsent,
+        @Schema(description = "Lo que decidió sobre su foto; null si todavía no se le preguntó")
+        PhotoConsentResponse photoConsent,
         LocalDate joinedAt,
         boolean active,
         boolean incomplete,
@@ -24,7 +27,7 @@ public record MemberResponse(
         Instant createdAt,
         Instant updatedAt) {
 
-    static MemberResponse from(Member member, MemberBilling billing) {
+    static MemberResponse from(Member member, PhotoConsentResponse photoConsent, MemberBilling billing) {
         return new MemberResponse(
                 member.getId(),
                 member.getFirstName(),
@@ -35,7 +38,7 @@ public record MemberResponse(
                 member.getEmail(),
                 member.getNotes(),
                 member.isHasPhoto(),
-                member.isPhotoConsent(),
+                photoConsent,
                 member.getJoinedAt(),
                 member.isActive(),
                 member.isIncomplete(),

@@ -27,15 +27,15 @@ public class MemberService {
 
     private final MemberRepository repository;
     private final MemberDeactivationRepository deactivationRepository;
-    private final MemberPhotoRepository photoRepository;
+    private final PhotoConsentRepository consentRepository;
     private final MemberBillingService billingService;
     private final Clock clock;
 
     public MemberService(MemberRepository repository, MemberDeactivationRepository deactivationRepository,
-            MemberPhotoRepository photoRepository, MemberBillingService billingService, Clock clock) {
+            PhotoConsentRepository consentRepository, MemberBillingService billingService, Clock clock) {
         this.repository = repository;
         this.deactivationRepository = deactivationRepository;
-        this.photoRepository = photoRepository;
+        this.consentRepository = consentRepository;
         this.billingService = billingService;
         this.clock = clock;
     }
@@ -101,10 +101,6 @@ public class MemberService {
             member.setJoinedAt(request.joinedAt());
         }
         applyOptionalFields(member, request, dni);
-        if (member.isHasPhoto() && !member.isPhotoConsent()) { // retiró su consentimiento: la foto no se puede conservar
-            photoRepository.deleteById(id);
-            member.setHasPhoto(false);
-        }
 
         // No hace falta repository.save(): la entidad está "administrada" por JPA dentro de la
         // transacción, y Hibernate detecta los cambios y hace el UPDATE solo (dirty checking).
@@ -140,7 +136,9 @@ public class MemberService {
     // ----------------------------------------------------------------- auxiliares
 
     private MemberResponse toResponse(Member member) {
-        return MemberResponse.from(member, billingService.of(member));
+        PhotoConsentResponse photoConsent = consentRepository.findFirstByMemberIdOrderByIdDesc(member.getId())
+                .map(PhotoConsentResponse::from).orElse(null);
+        return MemberResponse.from(member, photoConsent, billingService.of(member));
     }
 
     private Member findActive(Long id) {
@@ -153,7 +151,6 @@ public class MemberService {
         member.setBirthDate(request.birthDate());
         member.setEmail(emptyToNull(request.email()) == null ? null : request.email().trim().toLowerCase());
         member.setNotes(emptyToNull(request.notes()));
-        member.setPhotoConsent(Boolean.TRUE.equals(request.photoConsent())); // null -> false
     }
 
     /** Acepta "30.111.222" o "30 111 222" y devuelve "30111222". Vacío = sin DNI. */
@@ -170,7 +167,7 @@ public class MemberService {
     }
 
     /** Quita espacios de los extremos y deja un solo espacio entre palabras. */
-    private static String clean(String value) {
+    static String clean(String value) {
         return value.trim().replaceAll("\\s+", " ");
     }
 

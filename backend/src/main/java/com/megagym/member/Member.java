@@ -58,8 +58,6 @@ public class Member {
 
     private boolean hasPhoto;
 
-    private boolean photoConsent;
-
     @Column(nullable = false)
     private LocalDate joinedAt;
 

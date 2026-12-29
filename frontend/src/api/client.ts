@@ -38,6 +38,8 @@ type RequestOptions = {
   signal?: AbortSignal
   /** El pedido se completa aunque la página se cierre o quede en segundo plano. */
   keepalive?: boolean
+  /** Sin el token: páginas que usa el socio. Un token vencido haría fallar hasta las rutas públicas. */
+  anonymous?: boolean
 }
 
 /** Llamadas que devuelven JSON (o nada, con un 204). */
@@ -59,8 +61,8 @@ export async function apiRequestBlob(path: string, options?: RequestOptions): Pr
  * - cerrar la sesión si el backend responde que el token ya no sirve (401).
  */
 async function sendRequest(path: string, options: RequestOptions = {}, accept = 'application/json') {
-  const { method = 'GET', body, signal, keepalive } = options
-  const token = getSessionState().session?.accessToken
+  const { method = 'GET', body, signal, keepalive, anonymous } = options
+  const token = anonymous ? undefined : getSessionState().session?.accessToken
 
   const headers = new Headers({ Accept: accept })
   if (token) headers.set('Authorization', `Bearer ${token}`)

@@ -9,6 +9,10 @@ spring:
     clean-disabled: false   # permite vaciar la base al reiniciar la demo
 
 megagym:
+  privacy:
+    owner-name: Responsable de Ejemplo
+    address: Calle Inventada 123
+    contact: privacidad@example.com
   security:
     admin:
       username: ${DEMO_USERNAME:demo}
