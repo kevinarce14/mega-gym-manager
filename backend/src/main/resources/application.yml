@@ -8,8 +8,8 @@ spring:
   # Se prueban dos rutas según desde dónde se ejecute la app.
   config:
     import:
-      - optional:file:../.env[.properties]   # ejecutando desde backend/
-      - optional:file:.env[.properties]      # ejecutando desde la raíz
+      - optional:file:../.env[.properties][encoding=utf-8]   # ejecutando desde backend/
+      - optional:file:.env[.properties][encoding=utf-8]      # ejecutando desde la raíz
 
   # ${VARIABLE:valor_por_defecto} -> lee una variable de entorno (o del .env).
   datasource:
