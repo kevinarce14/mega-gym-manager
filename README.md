@@ -152,7 +152,9 @@ La misma demo, publicada para mostrarla con un enlace. Usa servicios separados d
 | Backend | **Otro espacio de trabajo** de Render: las 750 horas gratis se reparten entre los servicios de cada espacio | Blueprint con *Blueprint Path* `render-demo.yaml` |
 | Frontend | Otro proyecto de Vercel, con el mismo repositorio y la carpeta `frontend` | `VITE_API_URL` (la dirección de Render) y `VITE_DEMO=true` |
 
-Se entra con un botón, sin usuario ni contraseña. Los datos se cargan de nuevo cada vez que el servidor arranca, y Render lo apaga después de 15 minutos sin visitas. No se puede cambiar la contraseña ni subir fotos.
+Se entra con un botón, sin usuario ni contraseña. Los datos se cargan de nuevo cada vez que el servidor arranca, y Render lo apaga después de 15 minutos sin visitas. No se puede cambiar la contraseña ni subir fotos. Los primeros 10 días del mes, los reportes se abren en el mes anterior, porque el actual casi no tiene pagos.
+
+No usar un servicio que la mantenga despierta: si no se reinicia, los datos quedan viejos.
 
 ## Tests
 
