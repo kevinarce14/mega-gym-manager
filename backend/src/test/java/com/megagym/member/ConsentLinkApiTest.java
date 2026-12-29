@@ -96,7 +96,9 @@ class ConsentLinkApiTest {
         assertThat(page).hasStatusOk().bodyJson().extractingPath("$.firstName").isEqualTo("Ana");
         // Sin login no se muestra ningún otro dato del socio.
         assertThat(page).bodyText().doesNotContain("Gómez", dni, "5491130601712");
-        assertThat(page).bodyText().contains("Responsable de Prueba", "Calle Falsa 123", "privacidad@example.com")
+        assertThat(page).bodyText().contains("Responsable de Prueba", "Calle Falsa 123", "privacidad@example.com",
+                // Texto obligatorio: Resolución AAIP 14/2018, art. 3.
+                "LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326")
                 .doesNotContain("{gimnasio}", "{responsable}", "{domicilio}", "{contacto}");
 
         assertThat(answer(token, accept(dni.substring(0, 2) + "." + dni.substring(2)))).hasStatus(204);
