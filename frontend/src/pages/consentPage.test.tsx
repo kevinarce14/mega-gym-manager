@@ -54,6 +54,11 @@ test('el socio lee el aviso y acepta con su DNI, sin login', async () => {
 test('puede decir que no sin completar nada', async () => {
   renderApp('/permiso#codigo')
   await userEvent.click(await screen.findByRole('button', { name: 'Prefiero que no' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Volver' })) // lo tocó sin querer
+  expect(posted()).toEqual([])
+
+  await userEvent.click(screen.getByRole('button', { name: 'Prefiero que no' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Sí, sin foto' }))
 
   expect(await screen.findByText(/No vamos a guardar ninguna foto/)).toBeTruthy()
   expect(JSON.parse(posted()[0][1]?.body as string)).toEqual({ accepted: false, noticeVersion: 1 })
