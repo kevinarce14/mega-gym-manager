@@ -1,6 +1,6 @@
-{gimnasio} quiere guardar una foto de tu cara para reconocerte cuando venís a entrenar o a pagar. No se usa para nada más: no se publica, no se comparte y no se hace reconocimiento facial.
+En {gimnasio} queremos tener una foto tuya tipo carnet, para reconocerte cuando venís a entrenar o a pagar. Te la sacamos nosotros, en el gimnasio. No se usa para nada más: no se publica, no se comparte y no se hace reconocimiento facial.
 
-Es opcional. Si preferís que no, te podés anotar y entrenar igual.
+Es opcional: si preferís que no, te podés inscribir y entrenar igual.
 
 El responsable de tus datos es {responsable}, con domicilio en {domicilio}.
 
@@ -8,4 +8,6 @@ La foto se guarda junto con tu nombre, DNI, teléfono, los demás datos de tu fi
 
 La foto se conserva mientras seas socio. Si te das de baja o retirás tu permiso, la borramos. Puede quedar hasta 90 días más en las copias de seguridad, que están cifradas.
 
-Podés pedir ver, corregir o borrar tus datos, o retirar tu permiso cuando quieras, en el gimnasio o en {contacto}. Si no te responden, podés reclamar ante la Agencia de Acceso a la Información Pública, el organismo de control de la Ley 25.326.
+Podés pedir ver, corregir o borrar tus datos, o retirar tu permiso cuando quieras, en el gimnasio o en {contacto}.
+
+LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.

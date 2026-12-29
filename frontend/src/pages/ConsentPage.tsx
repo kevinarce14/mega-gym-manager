@@ -43,6 +43,7 @@ export function ConsentPage() {
 function ConsentForm({ token, page }: { token: string; page: ConsentPageData }) {
   const { firstName, minor, noticeVersion } = page
   const [hasAgreed, setHasAgreed] = useState(false)
+  const [isDeclining, setIsDeclining] = useState(false)
   const [guardianName, setGuardianName] = useState('')
   const [dni, setDni] = useState('')
   const mutation = useMutation({
@@ -57,9 +58,11 @@ function ConsentForm({ token, page }: { token: string; page: ConsentPageData }) 
 
   if (mutation.isSuccess) {
     return mutation.variables ? (
-      <Message title="¡Listo, gracias!">Ya pueden sacar la foto en el mostrador. Podés cerrar esta página.</Message>
+      <Message title="¡Listo, gracias!">
+        La foto te la sacamos nosotros en el gimnasio. No tenés que hacer nada más: ya podés cerrar esta página.
+      </Message>
     ) : (
-      <Message title="Listo">No vamos a guardar ninguna foto. Podés cerrar esta página.</Message>
+      <Message title="Listo">No vamos a guardar ninguna foto. Ya podés cerrar esta página.</Message>
     )
   }
 
@@ -119,14 +122,45 @@ function ConsentForm({ token, page }: { token: string; page: ConsentPageData }) 
       <Button type="submit" disabled={mutation.isPending}>
         Acepto
       </Button>
-      <button
-        type="button"
-        onClick={() => mutation.mutate(false)}
-        disabled={mutation.isPending}
-        className="min-h-14 w-full rounded-xl border-2 border-brand-black text-lg font-bold disabled:opacity-60"
-      >
-        Prefiero que no
-      </button>
+      {/* Se pregunta una sola vez, para evitar toques sin querer. Sin insistir: el permiso tiene que ser libre. */}
+      {isDeclining ? (
+        <section aria-label="Confirmar que no quiere foto" className="rounded-xl bg-neutral-100 p-4">
+          <h2 className="text-lg font-bold">{minor ? `¿${firstName} sigue sin foto?` : '¿Seguís sin foto?'}</h2>
+          <p className="mt-1">
+            Es solo para {minor ? `reconocer a ${firstName} cuando viene` : 'reconocerte cuando venís'}. La ve únicamente
+            el gimnasio y podés pedir que la borremos cuando quieras.
+          </p>
+          <div className="mt-4 flex gap-3">
+            {/* autoFocus: el navegador desplaza la página hasta acá. */}
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setIsDeclining(false)}
+              disabled={mutation.isPending}
+              className="min-h-12 flex-1 rounded-xl bg-brand-black font-bold text-white disabled:opacity-60"
+            >
+              Volver
+            </button>
+            <button
+              type="button"
+              onClick={() => mutation.mutate(false)}
+              disabled={mutation.isPending}
+              className="min-h-12 flex-1 rounded-xl border-2 border-brand-black font-bold disabled:opacity-60"
+            >
+              Sí, sin foto
+            </button>
+          </div>
+        </section>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setIsDeclining(true)}
+          disabled={mutation.isPending}
+          className="min-h-12 w-full font-medium underline disabled:opacity-60"
+        >
+          Prefiero que no
+        </button>
+      )}
     </form>
   )
 }

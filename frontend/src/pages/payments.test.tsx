@@ -79,7 +79,7 @@ test('si quien paga no está, se lo registra con lo buscado y se sigue con su pa
   fetchMock.mockImplementation(async (input, init) => {
     const url = String(input)
     if (url.endsWith('/api/members') && init?.method === 'POST') return Response.json(ana, { status: 201 })
-    if (url.endsWith('/photo-consents')) return Response.json({ accepted: false, createdAt: '2026-12-24T12:00:00Z' })
+    if (url.endsWith('/photo-consents')) return Response.json({ accepted: false, decidedOn: '2026-12-24', createdAt: '2026-12-24T12:00:00Z' })
     if (url.includes('search=')) return Response.json([])
     return respond(input, init)
   })
