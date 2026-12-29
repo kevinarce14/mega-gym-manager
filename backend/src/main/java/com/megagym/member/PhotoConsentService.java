@@ -41,20 +41,31 @@ public class PhotoConsentService {
         return repository.findByMemberIdOrderByIdDesc(memberId).stream().map(PhotoConsentResponse::from).toList();
     }
 
+    /** Aceptó desde su teléfono (ver ConsentLinkService, que ya comprobó el enlace y el DNI). */
+    @Transactional
+    void acceptByLink(Long memberId, String noticeText, String guardianName, String guardianDni) {
+        LocalDate today = LocalDate.now(clock);
+        Guardian guardian = guardian(memberId, today, guardianName, guardianDni);
+        save(PhotoConsent.acceptedByLink(memberId, noticeText, today, guardian.name(), guardian.dni(), clock.instant()));
+    }
+
+    /** Dijo que no desde su teléfono. Se registra siempre: es lo que espera ver el dueño en su pantalla. */
+    @Transactional
+    void declineByLink(Long memberId) {
+        photoService.delete(memberId);
+        save(PhotoConsent.declined(memberId, LocalDate.now(clock), clock.instant()));
+    }
+
+    static boolean isMinor(Member member, Clock clock) {
+        return isMinor(member, LocalDate.now(clock));
+    }
+
     // ----------------------------------------------------------------- auxiliares
 
     private PhotoConsentResponse acceptOnPaper(Long memberId, PhotoConsentRequest request) {
-        Member member = memberRepository.findByIdAndActiveTrue(memberId)
-                .orElseThrow(() -> new ResourceNotFoundException("No existe un socio activo con id " + memberId + "."));
         LocalDate signedOn = request.signedOn() != null ? request.signedOn() : LocalDate.now(clock);
-
-        String guardianDni = MemberService.normalizeDni(request.guardianDni());
-        String guardianName = request.guardianName() == null || request.guardianName().isBlank()
-                ? null
-                : MemberService.clean(request.guardianName());
-        checkGuardian(member, signedOn, guardianName, guardianDni);
-
-        return save(PhotoConsent.accepted(memberId, ConsentMethod.PAPER, signedOn, guardianName, guardianDni,
+        Guardian guardian = guardian(memberId, signedOn, request.guardianName(), request.guardianDni());
+        return save(PhotoConsent.accepted(memberId, ConsentMethod.PAPER, signedOn, guardian.name(), guardian.dni(),
                 clock.instant()));
     }
 
@@ -70,19 +81,31 @@ public class PhotoConsentService {
         return save(PhotoConsent.declined(memberId, LocalDate.now(clock), clock.instant()));
     }
 
-    /** Por un menor tiene que aceptar un adulto. La fecha de nacimiento es opcional: si falta, no se puede saber. */
-    private static void checkGuardian(Member member, LocalDate signedOn, String name, String dni) {
+    private record Guardian(String name, String dni) {
+    }
+
+    /** Comprueba y normaliza los datos del adulto. Por un menor son obligatorios; si no hay, van en null. */
+    private Guardian guardian(Long memberId, LocalDate decidedOn, String rawName, String rawDni) {
+        Member member = memberRepository.findByIdAndActiveTrue(memberId)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un socio activo con id " + memberId + "."));
+        String name = rawName == null || rawName.isBlank() ? null : MemberService.clean(rawName);
+        String dni = MemberService.normalizeDni(rawDni);
+
         if ((name == null) != (dni == null)) {
             throw new BusinessRuleException("Del adulto responsable hacen falta el nombre y el DNI.");
         }
-        boolean isMinor = member.getBirthDate() != null
-                && member.getBirthDate().plusYears(ADULT_AGE).isAfter(signedOn);
-        if (isMinor && name == null) {
+        if (name == null && isMinor(member, decidedOn)) {
             throw new BusinessRuleException("El socio es menor de edad: tiene que aceptar un adulto responsable.");
         }
         if (dni != null && dni.equals(member.getDni())) {
             throw new BusinessRuleException("El DNI del adulto responsable no puede ser el del socio.");
         }
+        return new Guardian(name, dni);
+    }
+
+    /** La fecha de nacimiento es opcional: si falta, no se puede saber. */
+    private static boolean isMinor(Member member, LocalDate on) {
+        return member.getBirthDate() != null && member.getBirthDate().plusYears(ADULT_AGE).isAfter(on);
     }
 
     private PhotoConsentResponse save(PhotoConsent consent) {

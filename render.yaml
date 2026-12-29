@@ -36,6 +36,13 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      # --- Responsable de los datos (aparece en el aviso que aceptan los socios) ---
+      - key: PRIVACY_OWNER_NAME
+        sync: false
+      - key: PRIVACY_ADDRESS
+        sync: false
+      - key: PRIVACY_CONTACT     # email o teléfono para pedir ver, corregir o borrar datos
+        sync: false
       # --- Sesiones y frontend ---
       - key: JWT_SECRET
         generateValue: true       # Render inventa una clave de 256 bits

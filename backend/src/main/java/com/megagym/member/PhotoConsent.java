@@ -51,6 +51,9 @@ public class PhotoConsent {
 
     private Integer noticeVersion;
 
+    /** El texto exacto que vio, si aceptó desde el teléfono. En papel está en la hoja firmada. */
+    private String noticeText;
+
     @Column(length = 160)
     private String guardianName;
 
@@ -68,6 +71,14 @@ public class PhotoConsent {
         consent.noticeVersion = NOTICE_VERSION;
         consent.guardianName = guardianName;
         consent.guardianDni = guardianDni;
+        return consent;
+    }
+
+    /** Aceptó desde el teléfono: se guarda también el texto que leyó. */
+    static PhotoConsent acceptedByLink(Long memberId, String noticeText, LocalDate decidedOn,
+            String guardianName, String guardianDni, Instant now) {
+        PhotoConsent consent = accepted(memberId, ConsentMethod.DIGITAL, decidedOn, guardianName, guardianDni, now);
+        consent.noticeText = noticeText;
         return consent;
     }
 
