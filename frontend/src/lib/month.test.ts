@@ -1,5 +1,9 @@
-import { expect, test } from 'vitest'
-import { addMonths, formatMonth, isMonth } from './month'
+import { afterEach, expect, test, vi } from 'vitest'
+import { addMonths, formatMonth, initialReportMonth, isMonth } from './month'
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 test.each([
   ['2026-12', 1, '2027-01'],
@@ -19,4 +23,17 @@ test('reconoce un mes válido', () => {
   expect(isMonth('2026-12')).toBe(true)
   expect(isMonth('2026-13')).toBe(false)
   expect(isMonth(null)).toBe(false)
+})
+
+test('los reportes se abren en el mes actual, aunque recién empiece', () => {
+  expect(initialReportMonth('2027-01-01')).toBe('2027-01')
+})
+
+test.each([
+  ['2027-01-01', '2026-12'],
+  ['2028-03-10', '2028-02'],
+  ['2028-03-11', '2028-03'],
+])('en la demo, el %s se abren en %s', (today, expected) => {
+  vi.stubEnv('VITE_DEMO', 'true')
+  expect(initialReportMonth(today)).toBe(expected)
 })

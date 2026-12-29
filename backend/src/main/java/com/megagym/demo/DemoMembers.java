@@ -13,6 +13,7 @@ import com.megagym.reminder.ReminderType;
 
 /**
  * Los 50 socios de la demo. Son personas inventadas y cada grupo cubre casos distintos.
+ * Las notas no llevan datos de salud: la app pide no anotarlos.
  * Los estados suponen los umbrales iniciales de Configuración: 3 días "por vencer" y 2 meses "inactivo".
  */
 final class DemoMembers {
@@ -29,7 +30,7 @@ final class DemoMembers {
             dueIn(26, "Camila", "Benítez").photo("f02").payments(6).by(MERCADO_PAGO),
             dueIn(25, "Damián", "Cabrera").photo("m02").payments(12),
             dueIn(24, "Elena", "Domínguez").photo("f07").payments(9)
-                    .notes("Viene a la mañana. Certificado médico presentado."),
+                    .notes("Viene a la mañana, antes de las 9."),
             dueIn(23, "Facundo", "Escobar").photo("m03").payments(4).by(MERCADO_PAGO),
             dueIn(22, "Gabriela", "Ferreyra").payments(7).by(TRANSFER),
             dueIn(20, "Hernán", "Giménez").photo("m12").payments(10),
@@ -53,7 +54,7 @@ final class DemoMembers {
             dueIn(16, "Walter", "Zárate").photo("m14").payments(6).by(TRANSFER).withVoidedPayment(),
             paidDaysAgo(0, "Ximena", "Aguirre").photo("f12"), // se anotó y pagó hoy
             paidDaysAgo(5, "Yamil", "Bustos").photo("m08").payments(3).by(MERCADO_PAGO).cameBackAfter(4)
-                    .notes("Se había dado de baja por una lesión y volvió."),
+                    .notes("Se había dado de baja por un viaje y volvió."),
 
             // ---------- Por vencer (7) ----------
             dueIn(0, "Zoe", "Cáceres").photo("f13").payments(5),

@@ -9,7 +9,7 @@ import { MembersMovementView } from '../components/MembersMovementView'
 import { MonthPicker } from '../components/MonthPicker'
 import { PayersList } from '../components/PayersList'
 import { PillGroup } from '../components/PillGroup'
-import { currentMonth, isMonth } from '../lib/month'
+import { currentMonth, initialReportMonth, isMonth } from '../lib/month'
 
 const REPORTS = [
   { key: 'caja', label: 'Caja' },
@@ -22,7 +22,7 @@ export function ReportsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const selected = REPORTS.find(({ key }) => key === searchParams.get('ver'))?.key ?? 'caja'
   const requestedMonth = searchParams.get('mes')
-  const month = isMonth(requestedMonth) && requestedMonth <= currentMonth() ? requestedMonth : currentMonth()
+  const month = isMonth(requestedMonth) && requestedMonth <= currentMonth() ? requestedMonth : initialReportMonth()
 
   function show(report: string, reportMonth: string) {
     setSearchParams({ ver: report, mes: reportMonth }, { replace: true })
