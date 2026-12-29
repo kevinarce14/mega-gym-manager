@@ -10,7 +10,7 @@ const page = {
   minor: false,
   gymName: 'MEGA GYM',
   noticeVersion: 1,
-  notice: 'Queremos guardar una foto.\n\nEs opcional.',
+  notice: 'Queremos tener una foto tuya.\n\nEs opcional.\n\nLA AGENCIA atiende reclamos.',
 }
 const fetchMock = vi.fn<typeof fetch>()
 let answer: () => Response
@@ -33,6 +33,7 @@ test('el socio lee el aviso y acepta con su DNI, sin login', async () => {
   saveSession({ accessToken: 'token', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), username: 'admin' })
   renderApp('/permiso#codigo')
   expect(await screen.findByText('Es opcional.')).toBeTruthy()
+  expect(screen.getByText('LA AGENCIA atiende reclamos.')).toBeTruthy()
   const checkbox = screen.getByRole<HTMLInputElement>('checkbox')
   expect(checkbox.checked).toBe(false)
 
