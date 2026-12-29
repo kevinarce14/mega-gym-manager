@@ -70,7 +70,7 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
 - **Opcionales:** foto de perfil, fecha de nacimiento, email, notas.
 - Se puede registrar un socio con solo los datos obligatorios y **completar el resto otro día**. Los socios cargados sin DNI antes de que fuera obligatorio figuran como "Registro incompleto" hasta que se les agregue; se pueden editar igual, pero un DNI ya cargado no se puede borrar.
 - **Fecha de alta:** se guarda automáticamente (editable).
-- **Foto tipo carnet (cara del socio):** es clave para el dueño, que reconoce a la gente por la cara y no por el nombre. Se saca **en el momento con la cámara del celular** desde el formulario. Es **opcional**: si el socio no quiere, se registra igual sin foto. Se guarda una casilla `photo_consent` (el socio aceptó). En la lista de socios, en el panel y en "Registrar pago", la foto se muestra **grande y visible** junto al nombre.
+- **Foto tipo carnet (cara del socio):** es clave para el dueño, que reconoce a la gente por la cara y no por el nombre. Se saca **en el momento con la cámara del celular** desde el formulario. Es **obligatoria para el dueño, no para el socio**: al registrar hay que sacar la foto o elegir "El socio no quiso foto". Para guardarla, el socio tiene que haber aceptado (ver "Consentimiento" en la sección 10). En la lista de socios, en el panel y en "Registrar pago", la foto se muestra **grande y visible** junto al nombre.
 - **No se guarda foto del DNI** (ver sección 10, datos personales). Solo el número.
 - El DNI es único. En la base la columna sigue aceptando vacío por los socios viejos.
 - **Teléfono:** se guarda normalizado en formato internacional para WhatsApp (`549` + código de área sin 0 + número sin 15). Ejemplo: `11 3060-1712` → `5491130601712`. El formulario acepta el formato local y lo convierte.
@@ -173,9 +173,10 @@ mega-gym/
 
 ## 7. Modelo de datos (inicial)
 
-- **members**: `id`, `first_name`, `last_name`, `phone`, `dni` (nullable, unique), `has_photo`, `photo_consent`, `birth_date`, `email`, `notes`, `joined_at`, `active`, `created_at`, `updated_at`.
+- **members**: `id`, `first_name`, `last_name`, `phone`, `dni` (nullable, unique), `has_photo`, `birth_date`, `email`, `notes`, `joined_at`, `active`, `created_at`, `updated_at`.
 - **member_deactivations** (bajas): `id`, `member_id`, `deactivated_on`, `reactivated_on` (null = sigue dado de baja). Historial para el reporte de altas y bajas.
 - **member_photos**: `member_id` (PK y FK a members), `content` (`bytea`), `content_type`, `size_bytes`, `updated_at`.
+- **photo_consents** (decisiones sobre la foto; solo se agregan): `id`, `member_id`, `accepted`, `decided_on`, `method` (`PAPER` | `DIGITAL`), `notice_version`, `guardian_name`, `guardian_dni`, `created_at`.
 - **fees** (cuotas): `id`, `member_id`, `period_start`, `period_end`, `amount_due`, `payment_method` (con el que se fijó el precio), `status` (`PAID` | `PARTIAL`), `created_at`.
 - **payments**: `id`, `fee_id`, `paid_at`, `amount`, `payment_method` (`CASH` | `TRANSFER` | `MERCADO_PAGO`), `voided` (boolean), `void_reason`, `created_at`.
 - **prices**: `id`, `payment_method`, `amount`, `valid_from` (historial; el vigente es el más reciente).
@@ -187,7 +188,7 @@ mega-gym/
 ## 8. API REST (inicial)
 
 - `POST /api/auth/login` · `GET /api/auth/me` · `PUT /api/auth/password` · (planificado) `POST /api/auth/google`
-- `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · `POST /api/members/{id}/reactivate` · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo`
+- `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · `POST /api/members/{id}/reactivate` · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo` · `GET/POST /api/members/{id}/photo-consents`
 - `GET /api/members/{id}/fees` · `POST /api/members/{id}/fees` (nueva cuota con su primer pago; admite `months` para adelantados) · `GET /api/members/{id}/fees/preview?paymentMethod=&months=&paidAt=` (calcula fechas y total sin registrar)
 - `POST /api/fees/{id}/payments` (pago a una cuota parcial) · `POST /api/payments/{id}/void`
 - `GET /api/dashboard` (contadores por estado + recordatorios del día)
@@ -220,6 +221,10 @@ Documentar todo en Swagger (`/swagger-ui.html`).
   - Guardar solo los datos necesarios. Por eso **no se guarda la foto del DNI**: el número alcanza para identificar al socio, y la imagen del documento es un dato innecesario y riesgoso si se filtra.
   - Avisar al socio para qué se usan sus datos (por ejemplo, un cartel o una línea en el formulario) y obtener su consentimiento.
   - **Fotos de los socios:** se guardan en la base (Neon) y se sirven **solo a través del backend autenticado**, nunca con URLs públicas. Comprimidas y en tamaño chico. Solo se usan para que el dueño identifique al socio: **no** usar reconocimiento facial ni compartirlas. Cuando un socio se da de baja o lo pide, se debe poder **borrar su foto**.
+  - **Consentimiento para la foto** (Ley 25.326, art. 5; Código Civil y Comercial, art. 53): el socio acepta desde su teléfono con un QR, o firmando una hoja. Por un menor de 18 acepta un adulto, con su nombre y DNI. Cada decisión se guarda en `photo_consents` con fecha, medio y versión del aviso, y **nunca se modifica ni se borra**: vale la última. Si retira el permiso, la foto se borra.
+  - Si cambia el texto del aviso, subir `PhotoConsent.NOTICE_VERSION`: lo ya aceptado queda con su versión.
+  - No anotar datos de salud (lesiones, enfermedades) en las notas: son datos sensibles.
+  - La base la inscribe el dueño en el registro de la AAIP (gratis, una sola vez).
   - Proteger el acceso: login obligatorio, contraseña con BCrypt, JWT con expiración, HTTPS en producción.
 - Secretos (contraseña de la base, clave JWT, credenciales de almacenamiento) **solo en variables de entorno**. Nunca en el repositorio. Incluir `.env.example`.
 - CORS restringido al dominio del frontend.

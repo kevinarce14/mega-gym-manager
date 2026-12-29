@@ -35,18 +35,26 @@ class MemberPhotoServiceTest {
     @Mock
     private MemberPhotoRepository photoRepository;
 
+    @Mock
+    private PhotoConsentRepository consentRepository;
+
     private MemberPhotoService service;
     private Member member;
 
     @BeforeEach
     void setUp() {
-        service = new MemberPhotoService(memberRepository, photoRepository, Clock.fixed(NOW, ZoneOffset.UTC));
+        service = new MemberPhotoService(memberRepository, photoRepository, consentRepository,
+                Clock.fixed(NOW, ZoneOffset.UTC));
         member = new Member("Ana", "Gómez", "5491130601712", LocalDate.of(2026, 1, 10));
-        member.setPhotoConsent(true);
     }
 
     private void memberIsActive() {
         when(memberRepository.findByIdAndActiveTrue(1L)).thenReturn(Optional.of(member));
+        lastDecisionIs(PhotoConsent.accepted(1L, ConsentMethod.PAPER, LocalDate.of(2026, 1, 10), null, null, NOW));
+    }
+
+    private void lastDecisionIs(PhotoConsent consent) {
+        when(consentRepository.findFirstByMemberIdOrderByIdDesc(1L)).thenReturn(Optional.ofNullable(consent));
     }
 
     @Test
@@ -68,9 +76,11 @@ class MemberPhotoServiceTest {
     @Test
     void sinConsentimientoNoSeGuarda() {
         memberIsActive();
-        member.setPhotoConsent(false);
 
-        assertRejected(JPEG, "Para guardar la foto, el socio tiene que haber aceptado.");
+        for (PhotoConsent decision : new PhotoConsent[] {null, PhotoConsent.declined(1L, LocalDate.of(2026, 1, 10), NOW)}) {
+            lastDecisionIs(decision);
+            assertRejected(JPEG, "Para guardar la foto, el socio tiene que haber aceptado.");
+        }
     }
 
     @Test

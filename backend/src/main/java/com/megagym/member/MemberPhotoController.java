@@ -33,7 +33,7 @@ public class MemberPhotoController {
 
     @PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Cargar o reemplazar la foto de un socio",
-            description = "Imagen JPEG, PNG o WebP de hasta 300 KB. El socio tiene que haber aceptado (photoConsent).")
+            description = "Imagen JPEG, PNG o WebP de hasta 300 KB. El socio tiene que haber aceptado (ver photo-consents).")
     @ApiResponse(responseCode = "204", description = "Foto guardada")
     @ApiResponse(responseCode = "400", description = "Falta el archivo, no es una imagen válida, pesa demasiado o el socio no aceptó")
     @ApiResponse(responseCode = "404", description = "El socio no existe o fue dado de baja")
