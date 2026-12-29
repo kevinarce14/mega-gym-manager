@@ -6,7 +6,7 @@ import { useGoBack } from '../lib/useGoBack'
 /** Botón "Dar de baja" con confirmación: es fácil tocarlo sin querer en el celular. */
 export function DeactivateMember({ member }: { member: Member }) {
   const [isConfirming, setIsConfirming] = useState(false)
-  const [deletePhoto, setDeletePhoto] = useState(false)
+  const [deletePhoto, setDeletePhoto] = useState(true)
   const queryClient = useQueryClient()
   const goBack = useGoBack('/socios')
 
@@ -56,6 +56,11 @@ export function DeactivateMember({ member }: { member: Member }) {
           />
           Borrar también su foto
         </label>
+      )}
+      {member.hasPhoto && !deletePhoto && (
+        <p role="status" className="mt-1 rounded-xl bg-amber-100 p-3 text-amber-900">
+          El aviso que aceptan los socios promete borrarla al darse de baja.
+        </p>
       )}
       {mutation.isError && (
         <p role="alert" className="mt-3 rounded-xl bg-red-100 p-3 text-red-800">

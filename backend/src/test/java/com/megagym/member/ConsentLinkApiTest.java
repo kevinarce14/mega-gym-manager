@@ -172,6 +172,13 @@ class ConsentLinkApiTest {
     }
 
     @Test
+    void elDuenoPuedeLeerElAviso() {
+        assertThat(mvc.get().uri("/api/photo-notice")).hasStatusOk().bodyJson()
+                .extractingPath("$.text").asString().contains("Responsable de Prueba");
+        assertThat(mvc.get().uri("/api/photo-notice").with(anonymous())).hasStatus(401);
+    }
+
+    @Test
     void laBaseNoGuardaElCodigo() throws Exception {
         String token = token(false);
 

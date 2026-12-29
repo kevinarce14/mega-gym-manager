@@ -79,6 +79,7 @@ test('si quien paga no está, se lo registra con lo buscado y se sigue con su pa
   fetchMock.mockImplementation(async (input, init) => {
     const url = String(input)
     if (url.endsWith('/api/members') && init?.method === 'POST') return Response.json(ana, { status: 201 })
+    if (url.endsWith('/photo-consents')) return Response.json({ accepted: false, createdAt: '2026-12-24T12:00:00Z' })
     if (url.includes('search=')) return Response.json([])
     return respond(input, init)
   })
@@ -93,6 +94,7 @@ test('si quien paga no está, se lo registra con lo buscado y se sigue con su pa
   await userEvent.type(screen.getByLabelText('DNI'), '30111222')
   await userEvent.type(screen.getByLabelText('Teléfono (WhatsApp)'), '1130601712')
   await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'El socio no quiso foto' }))
 
   expect(await screen.findByRole('heading', { name: 'Registrar pago' })).toBeTruthy()
   await waitFor(() => expect(amountInput().value).toBe('55.000'))

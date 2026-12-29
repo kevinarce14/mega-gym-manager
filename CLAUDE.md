@@ -70,7 +70,7 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
 - **Opcionales:** foto de perfil, fecha de nacimiento, email, notas.
 - Se puede registrar un socio con solo los datos obligatorios y **completar el resto otro día**. Los socios cargados sin DNI antes de que fuera obligatorio figuran como "Registro incompleto" hasta que se les agregue; se pueden editar igual, pero un DNI ya cargado no se puede borrar.
 - **Fecha de alta:** se guarda automáticamente (editable).
-- **Foto tipo carnet (cara del socio):** es clave para el dueño, que reconoce a la gente por la cara y no por el nombre. Se saca **en el momento con la cámara del celular** desde el formulario. Es **obligatoria para el dueño, no para el socio**: al registrar hay que sacar la foto o elegir "El socio no quiso foto". Para guardarla, el socio tiene que haber aceptado (ver "Consentimiento" en la sección 10). En la lista de socios, en el panel y en "Registrar pago", la foto se muestra **grande y visible** junto al nombre.
+- **Foto tipo carnet (cara del socio):** es clave para el dueño, que reconoce a la gente por la cara y no por el nombre. Se saca **en el momento con la cámara del celular**, en el paso que sigue a los datos. Es **obligatoria para el dueño, no para el socio**: al registrar hay que sacar la foto o elegir "El socio no quiso foto". Para guardarla, el socio tiene que haber aceptado (ver "Consentimiento" en la sección 10). En la lista de socios, en el panel y en "Registrar pago", la foto se muestra **grande y visible** junto al nombre.
 - **No se guarda foto del DNI** (ver sección 10, datos personales). Solo el número.
 - El DNI es único. En la base la columna sigue aceptando vacío por los socios viejos.
 - **Teléfono:** se guarda normalizado en formato internacional para WhatsApp (`549` + código de área sin 0 + número sin 15). Ejemplo: `11 3060-1712` → `5491130601712`. El formulario acepta el formato local y lo convierte.
@@ -190,6 +190,7 @@ mega-gym/
 
 - `POST /api/auth/login` · `GET /api/auth/me` · `PUT /api/auth/password` · (planificado) `POST /api/auth/google`
 - `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · `POST /api/members/{id}/reactivate` · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo` · `GET/POST /api/members/{id}/photo-consents` · `POST /api/members/{id}/consent-links` (código del QR)
+- `GET /api/photo-notice` (aviso vigente)
 - **Sin login:** `GET/POST /api/public/consents/{token}` (el socio lee el aviso y responde desde su teléfono)
 - `GET /api/members/{id}/fees` · `POST /api/members/{id}/fees` (nueva cuota con su primer pago; admite `months` para adelantados) · `GET /api/members/{id}/fees/preview?paymentMethod=&months=&paidAt=` (calcula fechas y total sin registrar)
 - `POST /api/fees/{id}/payments` (pago a una cuota parcial) · `POST /api/payments/{id}/void`
@@ -207,7 +208,8 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 2. **Inicio (panel):** contadores (al día, por vencer, vencidos, con deuda), lista **"Recordatorios para hoy"** con botón de WhatsApp en cada socio, y botón grande **"Registrar pago"**.
 3. **Socios:** buscador por nombre, apellido o DNI (búsqueda instantánea), filtros por estado y "registro incompleto", lista con foto, nombre, estado (color) y vencimiento.
 4. **Ficha del socio:** datos, estado, vencimiento, saldo, historial de cuotas y pagos, botones "Registrar pago", "Enviar recordatorio" y "Editar".
-5. **Nuevo/editar socio:** formulario con obligatorios arriba y opcionales en un bloque "Más datos" que se puede completar después. Subir o sacar foto con la cámara del celular.
+5. **Nuevo/editar socio:** formulario con obligatorios arriba y opcionales en un bloque "Más datos" que se puede completar después. El alta sigue con **Foto del socio** (permiso con el QR, con la hoja firmada o "no quiso foto"; después la cámara) y termina en el pago. A esa pantalla también se llega desde la ficha.
+   - **`/permiso`** (sin login): lo que abre el socio con el QR. El código va después del `#` para que no quede en los registros del servidor.
 6. **Registrar pago:** elegir socio (buscador; si no aparece, "Registrar socio nuevo" lleva al alta con lo buscado ya completado y vuelve al pago), medio de pago (completa el monto sugerido), cantidad de meses, monto entregado (si es menor, avisa que queda saldo) y confirmación con la nueva fecha de vencimiento.
 7. **Reportes:** caja del mes, pagos pendientes, altas y bajas.
 8. **Configuración:** precios, plantillas de WhatsApp, umbrales y cambio de contraseña.

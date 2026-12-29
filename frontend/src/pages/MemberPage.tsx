@@ -9,6 +9,7 @@ import { MemberBadges } from '../components/MemberBadges'
 import { MemberReminders } from '../components/MemberReminders'
 import { dueDateText } from '../lib/dueDateText'
 import { formatDate, formatMoney, formatPhone } from '../lib/format'
+import { consentText } from '../lib/photoConsent'
 import { useMember } from '../lib/useMember'
 
 export function MemberPage() {
@@ -73,6 +74,12 @@ function MemberDetail({ member }: { member: Member }) {
         </p>
       )}
 
+      {member.hasPhoto && !member.photoConsent && (
+        <p className="rounded-xl bg-amber-100 p-4 text-amber-900">
+          <strong>Falta registrar el consentimiento de la foto.</strong> Pedíselo desde “Foto y permiso”.
+        </p>
+      )}
+
       <MemberReminders memberId={member.id} />
 
       <FeeHistory memberId={member.id} />
@@ -85,6 +92,7 @@ function MemberDetail({ member }: { member: Member }) {
           <DetailRow label="Email" value={member.email} />
           <DetailRow label="Nacimiento" value={member.birthDate && formatDate(member.birthDate)} />
           <DetailRow label="Fecha de alta" value={formatDate(member.joinedAt)} />
+          <DetailRow label="Permiso de foto" value={consentText(member)} />
           <DetailRow label="Notas" value={member.notes} />
         </dl>
         <Link
@@ -92,6 +100,12 @@ function MemberDetail({ member }: { member: Member }) {
           className="mt-5 flex min-h-12 items-center justify-center rounded-xl border-2 border-brand-black font-bold"
         >
           Editar datos
+        </Link>
+        <Link
+          to={`/socios/${member.id}/foto`}
+          className="mt-3 flex min-h-12 items-center justify-center rounded-xl border-2 border-brand-black font-bold"
+        >
+          Foto y permiso
         </Link>
       </section>
 
