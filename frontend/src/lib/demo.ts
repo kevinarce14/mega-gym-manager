@@ -1,5 +1,5 @@
 /**
- * Demo online: la misma app publicada en otro proyecto de Vercel, con VITE_DEMO=true.
+ * Demo online: la misma app publicada aparte, en Vercel, con VITE_DEMO=true.
  * Es una función, y no una constante, para poder cambiarla en los tests.
  */
 export function isDemo() {
