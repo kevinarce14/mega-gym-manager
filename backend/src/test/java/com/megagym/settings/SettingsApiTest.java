@@ -63,7 +63,7 @@ class SettingsApiTest {
         assertThat(putWith("balanceMessage", "{nombre}, debés ${saldo} en {gimnasio}")).hasStatusOk();
 
         assertThat(get("/api/members/" + id + "/reminders")).bodyJson()
-                .extractingPath("$[1].message").isEqualTo("Ana, debés $35.000 en Otro Gym");
+                .extractingPath("$[0].message").isEqualTo("Ana, debés $35.000 en Otro Gym");
     }
 
     @ParameterizedTest(name = "{0} = {1}")

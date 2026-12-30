@@ -7,7 +7,7 @@ import { SendReminder } from './SendReminder'
 
 /** Lista "Recordatorios para hoy" del panel. Los ya enviados hoy quedan marcados, en su lugar. */
 export function TodayReminders({ reminders }: { reminders: Reminder[] }) {
-  const pending = reminders.filter((reminder) => !reminder.sentToday).length
+  const pending = reminders.filter((reminder) => !reminder.sentOn).length
 
   return (
     <section aria-labelledby="today-reminders" className="mt-8">

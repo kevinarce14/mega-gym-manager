@@ -83,8 +83,8 @@ class ReminderServiceTest {
         return member;
     }
 
-    private void sentOn(Member member, ReminderType type, LocalDate day) {
-        logRepository.save(new ReminderLog(member, type, day.atTime(23, 0).atZone(ZONE).toInstant()));
+    private void sentOn(Member member, ReminderType type, LocalDate dueDate, LocalDate day) {
+        logRepository.save(new ReminderLog(member, type, dueDate, day.atTime(23, 0).atZone(ZONE).toInstant()));
     }
 
     private List<String> todayNames() {
@@ -114,20 +114,20 @@ class ReminderServiceTest {
 
     @Test
     void elEnviadoHoySigueMarcadoYElDeAyerYaNoAparece() {
-        sentOn(member("Hoy", TODAY.plusDays(2)), ReminderType.BEFORE, TODAY);
-        sentOn(member("Ayer", TODAY.plusDays(2)), ReminderType.BEFORE, TODAY.minusDays(1));
+        sentOn(member("Hoy", TODAY.plusDays(2)), ReminderType.BEFORE, TODAY.plusDays(2), TODAY);
+        sentOn(member("Ayer", TODAY.plusDays(2)), ReminderType.BEFORE, TODAY.plusDays(2), TODAY.minusDays(1));
 
         assertThat(todayNames()).containsExactly("Hoy");
-        assertThat(service.today().getFirst().sentToday()).isTrue();
+        assertThat(service.today().getFirst().sentOn()).isEqualTo(TODAY);
     }
 
     @Test
     void unAvisoDeOtroTipoODeLaCuotaAnteriorNoTapaElDeHoy() {
-        sentOn(member("Otrotipo", TODAY), ReminderType.BEFORE, TODAY.minusDays(3));
-        sentOn(member("Anterior", TODAY.plusDays(2)), ReminderType.BEFORE, TODAY.minusDays(27));
+        sentOn(member("Otrotipo", TODAY), ReminderType.BEFORE, TODAY, TODAY.minusDays(3));
+        sentOn(member("Anterior", TODAY.plusDays(2)), ReminderType.BEFORE, TODAY.minusDays(26), TODAY.minusDays(27));
 
         assertThat(todayNames()).containsExactly("Otrotipo", "Anterior");
-        assertThat(service.today()).noneMatch(ReminderResponse::sentToday);
+        assertThat(service.today()).allMatch(reminder -> reminder.sentOn() == null);
     }
 
     @Test
@@ -137,19 +137,73 @@ class ReminderServiceTest {
         ReminderResponse sent = service.send(new ReminderRequest(member.getId(), ReminderType.BEFORE));
 
         assertThat(sent.link()).isEqualTo("https://wa.me/5491130601712?text=Ana%20vence%2017%2F03%2F2027");
-        assertThat(sent.sentToday()).isTrue();
-        assertThat(service.today()).singleElement().matches(ReminderResponse::sentToday);
-        assertThat(service.availableFor(member.getId())).singleElement().matches(ReminderResponse::sentToday);
+        assertThat(sent.sentOn()).isEqualTo(TODAY);
+        assertThat(service.today()).singleElement().returns(TODAY, ReminderResponse::sentOn);
+        assertThat(service.availableFor(member.getId())).singleElement().returns(TODAY, ReminderResponse::sentOn);
     }
 
     @Test
     void elSocioConDeudaTieneTambienElDeSaldo() {
-        Member member = member("Deudor", TODAY.plusDays(20), "20000");
+        Member member = member("Deudor", TODAY.plusDays(3), "20000");
 
         assertThat(service.availableFor(member.getId())).extracting(ReminderResponse::type, ReminderResponse::message)
                 .containsExactly(
-                        tuple(ReminderType.BEFORE, "Ana vence 04/04/2027"),
+                        tuple(ReminderType.BEFORE, "Ana vence 18/03/2027"),
                         tuple(ReminderType.BALANCE, "$35.000"));
+    }
+
+    @Test
+    void elDeVencimientoSeEnviaUnaSolaVezPorCuota() {
+        Member member = member("Gómez", TODAY.plusDays(2));
+        sentOn(member, ReminderType.BEFORE, TODAY.plusDays(2), TODAY.minusDays(1));
+
+        assertThat(service.availableFor(member.getId())).singleElement()
+                .returns(TODAY.minusDays(1), ReminderResponse::sentOn);
+        ReminderResponse repeated = service.send(new ReminderRequest(member.getId(), ReminderType.BEFORE));
+
+        assertThat(repeated.sentOn()).isEqualTo(TODAY.minusDays(1));
+        assertThat(logRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void elDeVencidaTampocoSeRepiteAunqueSeHayaMandadoAntesDeSugerirlo() {
+        sentOn(member("Vencido", TODAY.minusDays(4)), ReminderType.OVERDUE, TODAY.minusDays(4), TODAY.minusDays(3));
+
+        assertThat(service.today()).isEmpty();
+    }
+
+    @Test
+    void elDeSaldoSePuedeRepetir() {
+        Member member = member("Deudor", TODAY.plusDays(20), "20000");
+        ReminderRequest request = new ReminderRequest(member.getId(), ReminderType.BALANCE);
+
+        service.send(request);
+        service.send(request);
+
+        assertThat(logRepository.findAll()).hasSize(2).allMatch(log -> log.getDueDate() == null);
+    }
+
+    @Test
+    void siNoLoEnvioSePuedeDeshacerSoloEseRecordatorio() {
+        Member member = member("Gómez", TODAY, "20000");
+        sentOn(member, ReminderType.BEFORE, TODAY, TODAY.minusDays(3));
+        service.send(new ReminderRequest(member.getId(), ReminderType.DUE));
+        service.send(new ReminderRequest(member.getId(), ReminderType.BALANCE));
+
+        service.undo(member.getId(), ReminderType.DUE);
+
+        assertThat(service.today()).singleElement().returns(null, ReminderResponse::sentOn);
+        assertThat(logRepository.findAll()).extracting(ReminderLog::getType)
+                .containsExactlyInAnyOrder(ReminderType.BEFORE, ReminderType.BALANCE);
+    }
+
+    @Test
+    void elAnticipadoNoSePuedeMandarAntesDeTiempo() {
+        Long id = member("Aldia", TODAY.plusDays(4)).getId();
+
+        assertThat(service.availableFor(id)).isEmpty();
+        assertThatThrownBy(() -> service.send(new ReminderRequest(id, ReminderType.BEFORE)))
+                .isInstanceOf(BusinessRuleException.class);
     }
 
     @Test

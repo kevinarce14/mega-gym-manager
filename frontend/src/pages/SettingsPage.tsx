@@ -13,22 +13,29 @@ import { useSettings } from '../lib/useSettings'
 const SECTIONS = [
   { key: 'precios', label: 'Precios' },
   { key: 'mensajes', label: 'Mensajes' },
-  { key: 'dias', label: 'Días y estados' },
-  { key: 'clave', label: 'Contraseña' },
 ]
+
+/**
+ * Secciones sin botón: las cambia quien mantiene el sistema, no el dueño. Se abren escribiendo la
+ * dirección (/configuracion?ver=dias o ?ver=clave). Es para que nadie las toque sin querer, no una
+ * medida de seguridad: el usuario es el mismo.
+ */
+const HIDDEN_SECTIONS = ['dias', 'clave']
 
 export function SettingsPage() {
   // En la demo online todos comparten el usuario, así que no se puede cambiar la contraseña.
-  const sections = isDemo() ? SECTIONS.filter(({ key }) => key !== 'clave') : SECTIONS
+  const available = [...SECTIONS.map(({ key }) => key), ...HIDDEN_SECTIONS].filter(
+    (key) => !(isDemo() && key === 'clave'),
+  )
   const [searchParams, setSearchParams] = useSearchParams()
-  const selected = sections.find(({ key }) => key === searchParams.get('ver'))?.key ?? 'precios'
+  const selected = available.find((key) => key === searchParams.get('ver')) ?? 'precios'
 
   return (
     <>
       <h1 className="text-2xl font-bold">Configuración</h1>
       <PillGroup
         label="Elegir sección"
-        items={sections}
+        items={SECTIONS}
         selected={selected}
         onSelect={(key) => setSearchParams({ ver: key }, { replace: true })}
       />
