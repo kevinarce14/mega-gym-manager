@@ -53,7 +53,7 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
   - Si existe y está activo, entra con **su rol** (`ADMIN`; a futuro `EMPLOYEE`) y recibe el **mismo JWT propio** que el login con contraseña.
   - Si no existe, responde 403 ("Tu cuenta de Google no está habilitada en MEGA GYM"). Tener cuenta de Google no alcanza: hay que estar registrado.
   - El login con usuario y contraseña **se mantiene como respaldo** (si el dueño pierde acceso a Google, o para desarrollo).
-  - Requiere un OAuth Client ID en Google Cloud Console (gratis), con los orígenes `http://localhost:5173` y el dominio de Vercel.
+  - Requiere un OAuth Client ID en Google Cloud Console (gratis), con los orígenes `http://localhost:5173` y el dominio del frontend en Render.
   - Se hace en una rama propia (`feature/login-google`) cuando exista la pantalla de login del frontend.
 
 ### Fuera de la primera versión (a futuro)
@@ -161,7 +161,7 @@ mega-gym/
   - Usar la **conexión con pooling** de Neon para la app y la **conexión directa** para Flyway (migraciones).
   - Configurar HikariCP con pocas conexiones (por ejemplo `maximum-pool-size: 5`) y tolerancia al "arranque en frío" de Neon (primer request después de inactividad puede tardar unos segundos).
 - **Backend:** Render (Docker), plan gratis al principio.
-- **Frontend:** Vercel.
+- **Frontend:** Render, como sitio estático (gratis, no se duerme). La demo online queda en Vercel, porque su plan gratis es solo para uso personal o no comercial.
 - **Fotos de los socios: se guardan en la misma base de Neon**, no en un servicio externo ni en el disco del servidor (en Render se borra).
   - Tabla separada `member_photos` con la imagen en una columna `bytea`, para no cargar la foto cada vez que se consulta un socio.
   - Antes de subirla, el **frontend la recorta a cuadrado y la comprime** (por ejemplo 400×400 px, JPEG/WebP, ~50 KB). Con más de 200 socios son unos 10–15 MB en total, muy por debajo del límite del plan gratis.
@@ -248,7 +248,7 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 7. **Panel y recordatorios:** dashboard, "Recordatorios para hoy", links de WhatsApp y registro de envíos.
 8. **Reportes y configuración.**
 9. **Fotos:** tomar la foto con la cámara del celular, recortar y comprimir en el frontend, guardar en la tabla `member_photos` de Neon y servirla por el backend autenticado.
-10. **PWA y deploy:** manifest, íconos, instalación en el celular; deploy del backend en Render, base en **Neon** y frontend en Vercel; CI con GitHub Actions; backup semanal con `pg_dump` desde Neon.
+10. **PWA y deploy:** manifest, íconos, instalación en el celular; deploy del backend en Render, base en **Neon** y frontend en Render (la demo, en Vercel); CI con GitHub Actions; backup semanal con `pg_dump` desde Neon.
 11. **Prueba con el dueño:** cargar algunos socios reales, ajustar lo que pida.
 12. **(Futuro)** recordatorios automáticos con la API oficial de WhatsApp.
 

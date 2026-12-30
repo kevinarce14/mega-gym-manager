@@ -150,7 +150,7 @@ La misma demo, publicada para mostrarla con un enlace. Usa servicios separados d
 |---|---|---|
 | Base | Un proyecto propio de Neon, con una base llamada `megagym_demo` | Conexión directa (sin `-pooler`) |
 | Backend | **Otro espacio de trabajo** de Render: las 750 horas gratis se reparten entre los servicios de cada espacio | Blueprint con *Blueprint Path* `render-demo.yaml` |
-| Frontend | Otro proyecto de Vercel, con el mismo repositorio y la carpeta `frontend` | `VITE_API_URL` (la dirección de Render) y `VITE_DEMO=true` |
+| Frontend | Un proyecto de Vercel, con el mismo repositorio y la carpeta `frontend` | `VITE_API_URL` (la dirección de Render) y `VITE_DEMO=true` |
 
 Se entra con un botón, sin usuario ni contraseña. Los datos se cargan de nuevo cada vez que el servidor arranca, y Render lo apaga después de 15 minutos sin visitas. No se puede cambiar la contraseña ni subir fotos. Los primeros 10 días del mes, los reportes se abren en el mes anterior, porque el actual casi no tiene pagos.
 
@@ -181,21 +181,23 @@ npm.cmd test
 
 | Parte | Servicio | Cómo se publica |
 |---|---|---|
-| Frontend | Vercel (carpeta `frontend`) | Solo, con cada push a `main` |
-| Backend | Render (Docker, según `render.yaml`) | Solo, con cada push a `main` que cambie el backend, si la CI terminó bien |
+| Frontend | Render, sitio estático (`mega-gym` en `render.yaml`) | Solo, con cada push a `main` que cambie el frontend, si la CI terminó bien |
+| Backend | Render, Docker (`mega-gym-api` en `render.yaml`) | Solo, con cada push a `main` que cambie el backend, si la CI terminó bien |
 | Base de datos | Neon (PostgreSQL 18) | Flyway aplica las migraciones cuando arranca el backend |
 
-En el plan gratis, Render apaga el backend después de unos 15 minutos sin uso: la primera entrada puede tardar más de un minuto.
+En el plan gratis, Render apaga el backend después de unos 15 minutos sin uso: la primera entrada puede tardar más de un minuto. Las pantallas no se apagan.
+
+La demo online sigue en Vercel (ver [Demo online](#demo-online)): su plan gratis es solo para uso personal o no comercial.
 
 ### Variables de entorno
 
 Las del backend están listadas en `render.yaml` y se cargan en Render → **Environment**. A tener en cuenta:
 
 - **`DB_URL`** usa la conexión con pooling de Neon y **`SPRING_FLYWAY_URL`** la directa (el mismo host, sin `-pooler`). Las dos van en formato `jdbc:postgresql://host/base?sslmode=require`, sin usuario ni contraseña.
-- **`CORS_ALLOWED_ORIGINS`** es el dominio de Vercel, sin barra final.
+- **`CORS_ALLOWED_ORIGINS`** es la dirección de las pantallas en Render, sin barra final. Admite varias separadas por comas.
 - **`ADMIN_PASSWORD`** solo se usa la primera vez. Después, la contraseña se cambia desde Configuración.
 
-En Vercel hay una sola: **`VITE_API_URL`**, la dirección de Render sin barra final. Si cambia, hay que volver a publicar.
+El frontend usa **`VITE_API_URL`**, la dirección del backend. Render la completa sola. Si cambia, hay que volver a publicar.
 
 ### Instalar la app en el celular
 
