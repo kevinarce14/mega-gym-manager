@@ -1,6 +1,6 @@
-En {gimnasio} queremos tener una foto tuya tipo carnet, para reconocerte cuando venís a entrenar o a pagar. Te la sacamos nosotros, en el gimnasio. No se usa para nada más: no se publica, no se comparte y no se hace reconocimiento facial.
+{gimnasio} te pide autorización para tomarte una fotografía del rostro y guardarla en tu ficha de socio. Su único fin es identificarte cuando venís a entrenar o a pagar. La toma el personal del gimnasio, en el establecimiento. No se publica, no se comparte ni se usa para reconocimiento facial.
 
-Es opcional: si preferís que no, te podés inscribir y entrenar igual.
+La fotografía es opcional: si preferís no autorizarla, podés inscribirte y entrenar igual.
 
 El responsable de tus datos es {responsable}, con domicilio en {domicilio}.
 

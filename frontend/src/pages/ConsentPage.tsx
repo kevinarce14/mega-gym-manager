@@ -59,7 +59,7 @@ function ConsentForm({ token, page }: { token: string; page: ConsentPageData }) 
   if (mutation.isSuccess) {
     return mutation.variables ? (
       <Message title="¡Listo, gracias!">
-        La foto te la sacamos nosotros en el gimnasio. No tenés que hacer nada más: ya podés cerrar esta página.
+        La fotografía se toma en el gimnasio. Ya podés cerrar esta página.
       </Message>
     ) : (
       <Message title="Listo">No vamos a guardar ninguna foto. Ya podés cerrar esta página.</Message>
