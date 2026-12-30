@@ -1,14 +1,14 @@
 package com.megagym.reminder;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +20,6 @@ import com.megagym.fee.MemberBillingService;
 import com.megagym.member.Member;
 import com.megagym.member.MemberRepository;
 import com.megagym.member.MemberSummary;
-import com.megagym.reminder.ReminderRules.Suggestion;
 import com.megagym.settings.Settings;
 import com.megagym.settings.SettingsService;
 
@@ -61,25 +60,25 @@ public class ReminderService {
         Map<Long, MemberBilling> billings = billingService.of(members);
 
         Settings settings = settingsService.current();
-        Map<Member, Suggestion> suggestions = new HashMap<>();
+        Map<Member, ReminderType> suggestions = new HashMap<>();
         for (Member member : members) {
             rules.suggestionFor(billings.get(member.getId()).dueDate(), today, settings)
-                    .ifPresent(suggestion -> suggestions.put(member, suggestion));
+                    .ifPresent(type -> suggestions.put(member, type));
         }
         if (suggestions.isEmpty()) {
             return List.of();
         }
 
-        LocalDate earliest = suggestions.values().stream().map(Suggestion::since).min(Comparator.naturalOrder()).get();
-        List<ReminderLog> logs = logsSince(suggestions.keySet().stream().map(Member::getId).toList(), earliest);
+        List<ReminderLog> logs = logRepository.findByMemberIdInAndDueDateIn(
+                suggestions.keySet().stream().map(Member::getId).toList(),
+                suggestions.keySet().stream().map(member -> billings.get(member.getId()).dueDate()).distinct().toList());
 
         List<ReminderResponse> result = new ArrayList<>();
-        suggestions.forEach((member, suggestion) -> {
-            LocalDate lastSent = lastSent(logs, member, suggestion.type());
-            // Solo cuenta desde que se empezó a sugerir: un aviso de la cuota anterior no tapa el de esta.
-            boolean alreadySent = lastSent != null && !lastSent.isBefore(suggestion.since());
-            if (!alreadySent || lastSent.isEqual(today)) {
-                result.add(toResponse(member, billings.get(member.getId()), suggestion.type(), alreadySent));
+        suggestions.forEach((member, type) -> {
+            MemberBilling billing = billings.get(member.getId());
+            LocalDate sentOn = sentOn(logs, member, type, billing);
+            if (sentOn == null || sentOn.isEqual(today)) {
+                result.add(toResponse(member, billing, type, sentOn));
             }
         });
         result.sort(Comparator
@@ -88,62 +87,88 @@ public class ReminderService {
         return result;
     }
 
-    /** Recordatorios que se le pueden mandar a un socio en este momento, se sugieran hoy o no. */
+    /** Recordatorios de un socio en este momento, se sugieran hoy o no. Incluye los que ya se enviaron. */
     public List<ReminderResponse> availableFor(Long memberId) {
         Member member = findActiveMember(memberId);
         MemberBilling billing = billingService.of(member);
-        LocalDate today = LocalDate.now(clock);
-        List<ReminderLog> logs = logsSince(List.of(memberId), today);
 
-        return availableTypes(billing, today).stream()
-                .map(type -> toResponse(member, billing, type, lastSent(logs, member, type) != null))
+        return availableTypes(billing).stream()
+                .map(type -> toResponse(member, billing, type, sentOn(member, type, billing)))
                 .toList();
     }
 
-    /** Envía un recordatorio (o devuelve el enlace para enviarlo) y lo deja registrado. */
+    /**
+     * Envía un recordatorio (o devuelve el enlace para enviarlo) y lo deja registrado.
+     * Si el de este vencimiento ya se envió, no lo repite: devuelve cuándo salió.
+     */
     @Transactional
     public ReminderResponse send(ReminderRequest request) {
         Member member = findActiveMember(request.memberId());
         MemberBilling billing = billingService.of(member);
+        ReminderType type = request.type();
         // La pantalla pudo quedar vieja: que no salga "hoy vence tu cuota" si el socio ya pagó.
-        if (!availableTypes(billing, LocalDate.now(clock)).contains(request.type())) {
+        if (!availableTypes(billing).contains(type)) {
             throw new BusinessRuleException("Ese recordatorio ya no corresponde: cambió la situación del socio.");
         }
-        ReminderResponse reminder = toResponse(member, billing, request.type(), true);
+        LocalDate sentOn = sentOn(member, type, billing);
+        if (sentOn != null && type.isOncePerFee()) {
+            return toResponse(member, billing, type, sentOn);
+        }
+        ReminderResponse reminder = toResponse(member, billing, type, LocalDate.now(clock));
         sender.send(member.getPhone(), reminder.message());
-        logRepository.save(new ReminderLog(member, request.type(), clock.instant()));
+        logRepository.save(new ReminderLog(member, type, billing.dueDate(), clock.instant()));
         return reminder;
+    }
+
+    /** "No lo envié": abrió WhatsApp y no mandó el mensaje. Borra el registro y se puede enviar otra vez. */
+    @Transactional
+    public void undo(Long memberId, ReminderType type) {
+        Member member = findActiveMember(memberId);
+        MemberBilling billing = billingService.of(member);
+        logRepository.deleteAll(logsOf(member, type, billing));
     }
 
     // ----------------------------------------------------------------- auxiliares
 
-    private List<ReminderType> availableTypes(MemberBilling billing, LocalDate today) {
+    private List<ReminderType> availableTypes(MemberBilling billing) {
         List<ReminderType> types = new ArrayList<>();
-        if (billing.dueDate() != null) {
-            types.add(rules.typeFor(billing.dueDate(), today));
-        }
+        rules.availableFor(billing.dueDate(), LocalDate.now(clock), settingsService.current()).ifPresent(types::add);
         if (billing.hasDebt()) {
             types.add(ReminderType.BALANCE);
         }
         return types;
     }
 
-    private ReminderResponse toResponse(Member member, MemberBilling billing, ReminderType type, boolean sentToday) {
+    private ReminderResponse toResponse(Member member, MemberBilling billing, ReminderType type, LocalDate sentOn) {
         String message = messages.textFor(type, member.getFirstName(), billing, settingsService.current());
         return new ReminderResponse(MemberSummary.from(member, billing), type, type.label(), message,
-                sender.linkFor(member.getPhone(), message).orElse(null), sentToday);
+                sender.linkFor(member.getPhone(), message).orElse(null), sentOn);
     }
 
-    private List<ReminderLog> logsSince(Collection<Long> memberIds, LocalDate day) {
-        Instant from = day.atStartOfDay(clock.getZone()).toInstant();
-        return logRepository.findByMemberIdInAndSentAtGreaterThanEqual(memberIds, from);
+    /** Envíos que cuentan para este recordatorio: los de este vencimiento o, si es de saldo, los de hoy. */
+    private List<ReminderLog> logsOf(Member member, ReminderType type, MemberBilling billing) {
+        List<Long> memberIds = List.of(member.getId());
+        List<ReminderLog> logs = type.isOncePerFee()
+                ? logRepository.findByMemberIdInAndDueDateIn(memberIds, Collections.singleton(billing.dueDate()))
+                : logRepository.findByMemberIdInAndSentAtGreaterThanEqual(memberIds,
+                        LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant());
+        return logs.stream().filter(log -> log.getType() == type).toList();
     }
 
-    /** Último día en que se envió este recordatorio; null si no está entre los registros. */
-    private LocalDate lastSent(List<ReminderLog> logs, Member member, ReminderType type) {
-        return logs.stream()
-                .filter(log -> log.getType() == type && log.getMember().getId().equals(member.getId()))
-                .map(log -> LocalDate.ofInstant(log.getSentAt(), clock.getZone()))
+    private LocalDate sentOn(Member member, ReminderType type, MemberBilling billing) {
+        return lastDay(logsOf(member, type, billing).stream());
+    }
+
+    /** Lo mismo para una lista ya consultada: una consulta por socio sería el problema N+1. */
+    private LocalDate sentOn(List<ReminderLog> logs, Member member, ReminderType type, MemberBilling billing) {
+        return lastDay(logs.stream()
+                .filter(log -> log.getType() == type && log.getMember().getId().equals(member.getId())
+                        && log.getDueDate().isEqual(billing.dueDate())));
+    }
+
+    /** Día del último envío; null si no hubo ninguno. */
+    private LocalDate lastDay(Stream<ReminderLog> logs) {
+        return logs.map(log -> LocalDate.ofInstant(log.getSentAt(), clock.getZone()))
                 .max(Comparator.naturalOrder())
                 .orElse(null);
     }

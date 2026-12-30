@@ -15,7 +15,7 @@ export function MemberReminders({ memberId }: { memberId: number }) {
   if (remindersQuery.isError) {
     return <ErrorMessage error={remindersQuery.error} onRetry={() => void remindersQuery.refetch()} />
   }
-  if (remindersQuery.data.length === 0) return null // nunca pagó: no hay nada para recordar
+  if (remindersQuery.data.length === 0) return null // todavía no corresponde ninguno
 
   return (
     <section aria-labelledby="member-reminders" className="rounded-2xl bg-white p-5 text-neutral-900">
