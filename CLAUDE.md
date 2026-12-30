@@ -110,7 +110,7 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
 | **Inactivo** | Más de 2 meses sin cuota vigente | Gris |
 | **Con deuda** | Etiqueta extra si alguna cuota tiene saldo pendiente | Badge |
 
-Los umbrales (3 días, 2 meses) son configurables.
+Los umbrales (3 días, 2 meses) son configurables, pero los cambia Kevin (ver Configuración, sección 9).
 
 ### 5.5 Recordatorios por WhatsApp (MVP)
 - Se envían desde el **número personal del dueño**.
@@ -121,7 +121,11 @@ Los umbrales (3 días, 2 meses) son configurables.
   - Día del vencimiento: *"¡Hola {nombre}! Hoy vence tu cuota de {gimnasio}. ¡Te esperamos!"*
   - Vencida: *"¡Hola {nombre}! Tu cuota de {gimnasio} venció el {fecha}. Cuando puedas, acercate a renovarla. ¡Te esperamos!"*
   - Saldo pendiente: *"¡Hola {nombre}! Te recordamos que tenés un saldo pendiente de ${saldo} en {gimnasio}."*
-- Al tocar el botón se guarda un **registro del recordatorio** (socio, tipo, fecha). Así el panel muestra "Recordatorio enviado hoy" y no se repite.
+- Al tocar el botón se guarda un **registro del recordatorio** (socio, tipo, fecha y vencimiento que avisa).
+- **Una sola vez por cuota:** el anticipado, el del día del vencimiento y el de cuota vencida se envían una vez cada uno. Después se ve "Recordatorio anticipado ya enviado" y no se puede repetir. Cuando el socio paga, cambia el vencimiento y se habilitan otra vez. El de saldo pendiente sí se puede repetir.
+- El anticipado se habilita recién 3 días antes (configurable), también en la ficha.
+- **"No lo envié"** borra el registro: la app no puede saber si el dueño tocó "Enviar" en WhatsApp.
+- Cuando el envío sea automático, saldrían solos el anticipado y el del día. El de cuota vencida seguiría siendo manual.
 - El diseño tiene que permitir agregar después el **envío automático** con la Meta Cloud API, sin reescribir la lógica. Usar una interfaz `ReminderSender` con implementación `WhatsAppLinkSender` ahora y `WhatsAppCloudApiSender` a futuro.
 
 ### 5.6 Reportes
@@ -181,7 +185,7 @@ mega-gym/
 - **fees** (cuotas): `id`, `member_id`, `period_start`, `period_end`, `amount_due`, `payment_method` (con el que se fijó el precio), `status` (`PAID` | `PARTIAL`), `created_at`.
 - **payments**: `id`, `fee_id`, `paid_at`, `amount`, `payment_method` (`CASH` | `TRANSFER` | `MERCADO_PAGO`), `voided` (boolean), `void_reason`, `created_at`.
 - **prices**: `id`, `payment_method`, `amount`, `valid_from` (historial; el vigente es el más reciente).
-- **reminder_logs**: `id`, `member_id`, `type` (`BEFORE` | `DUE` | `OVERDUE` | `BALANCE`), `sent_at`.
+- **reminder_logs**: `id`, `member_id`, `type` (`BEFORE` | `DUE` | `OVERDUE` | `BALANCE`), `sent_at`, `due_date` (el vencimiento que avisó; null en los de saldo).
 - **settings** (una sola fila): nombre del gimnasio, umbrales (días "por vencer", meses para "inactivo", y desde y hasta cuándo se sugiere cada recordatorio) y plantillas de mensajes.
 - **users**: `id`, `username`, `password_hash` (BCrypt), `role`, `active` . Un solo admin, creado al iniciar desde variables de entorno.
   - Con el login con Google se agrega `email` (único, en minúsculas) y, opcionalmente, `google_sub` (el id fijo de la cuenta de Google). El email del admin vendría de `ADMIN_EMAIL`.
@@ -195,7 +199,7 @@ mega-gym/
 - `GET /api/members/{id}/fees` · `POST /api/members/{id}/fees` (nueva cuota con su primer pago; admite `months` para adelantados) · `GET /api/members/{id}/fees/preview?paymentMethod=&months=&paidAt=` (calcula fechas y total sin registrar)
 - `POST /api/fees/{id}/payments` (pago a una cuota parcial) · `POST /api/payments/{id}/void`
 - `GET /api/dashboard` (contadores por estado + recordatorios del día)
-- `GET /api/reminders/today` · `GET /api/members/{id}/reminders` (los disponibles para un socio) · `POST /api/reminders` (registrar envío y devolver el link `wa.me`)
+- `GET /api/reminders/today` · `GET /api/members/{id}/reminders` (los disponibles para un socio) · `POST /api/reminders` (registrar envío y devolver el link `wa.me`) · `DELETE /api/members/{id}/reminders/{type}` ("No lo envié")
 - `GET /api/reports/cash?month=YYYY-MM` · `GET /api/reports/debtors` · `GET /api/reports/members-movement?month=`
 - `GET/PUT /api/settings` · `GET/POST /api/prices`
 si crees que falta alguno, cualquier sugerencia es bienvenida.
@@ -212,7 +216,7 @@ Documentar todo en Swagger (`/swagger-ui.html`).
    - **`/permiso`** (sin login): lo que abre el socio con el QR. El código va después del `#` para que no quede en los registros del servidor.
 6. **Registrar pago:** elegir socio (buscador; si no aparece, "Registrar socio nuevo" lleva al alta con lo buscado ya completado y vuelve al pago), medio de pago (completa el monto sugerido), cantidad de meses, monto entregado (si es menor, avisa que queda saldo) y confirmación con la nueva fecha de vencimiento.
 7. **Reportes:** caja del mes, pagos pendientes, altas y bajas.
-8. **Configuración:** precios, plantillas de WhatsApp, umbrales y cambio de contraseña.
+8. **Configuración:** precios y plantillas de WhatsApp. Los umbrales y el cambio de contraseña no tienen botón, para que el dueño no los toque: los cambia Kevin en `/configuracion?ver=dias` y `/configuracion?ver=clave`.
 
 ### Identidad visual
 - Nombre: **MEGA GYM**. Logo: Kevin lo agrega en `frontend/public/`.
@@ -264,7 +268,7 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 
 Ya resueltos: Mercado Pago cuesta lo mismo que la transferencia, la cuota de quien paga atrasado arranca el día del pago, y **no** se cargan los pagos del libro anteriores a diciembre de 2026.
 
-- **Cuándo un socio pasa a "Inactivo":** ¿a los 2 meses sin pagar o antes? (sección 5.4). Hoy: 2 meses (se cambia en Configuración). El aviso de cuota vencida se deja de sugerir a los 10 días.
+- **Cuándo un socio pasa a "Inactivo":** ¿a los 2 meses sin pagar o antes? (sección 5.4). Hoy: 2 meses (se cambia en `/configuracion?ver=dias`). El aviso de cuota vencida se deja de sugerir a los 10 días.
 - **Login con Google:** ¿tiene cuenta de Google (Gmail)? ¿Cuál quiere usar para entrar? (sección 4, "Mejoras planificadas").
 - **Usuario y contraseña de respaldo:** qué usuario quiere (hoy `ADMIN_USERNAME`).
 

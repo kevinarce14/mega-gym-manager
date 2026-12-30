@@ -27,11 +27,11 @@ const balance = { ...due, type: 'BALANCE', message: '¡Hola Ana! Debés $15.000.
 const members = { upToDate: 0, dueSoon: 1, overdue: 0, inactive: 0, withDebt: 1, incomplete: 0 }
 
 const fetchMock = vi.fn<typeof fetch>()
-/** Tipos ya enviados: el "backend" de estos tests los devuelve con sentToday. */
+/** Tipos ya enviados: el "backend" de estos tests los devuelve con la fecha en sentOn. */
 let sent: string[]
 let rejectSend: boolean
 
-const withSent = (reminder: typeof due) => ({ ...reminder, sentToday: sent.includes(reminder.type) })
+const withSent = (reminder: typeof due) => ({ ...reminder, sentOn: sent.includes(reminder.type) ? '2026-12-25' : null })
 
 beforeEach(() => {
   sent = []
@@ -45,6 +45,10 @@ beforeEach(() => {
       const { type } = JSON.parse(init.body as string)
       sent.push(type)
       return Response.json(withSent(type === 'DUE' ? due : balance), { status: 201 })
+    }
+    if (init?.method === 'DELETE') {
+      sent = sent.filter((type) => !url.endsWith(`/api/members/7/reminders/${type}`))
+      return new Response(null, { status: 204 })
     }
     if (url.endsWith('/api/dashboard')) return Response.json({ members, reminders: [withSent(due)] })
     if (url.endsWith('/reminders')) return Response.json([withSent(due), withSent(balance)])
@@ -76,7 +80,8 @@ test('desde el panel abre WhatsApp, registra el envío y queda marcado', async (
   expect(screen.getByText('Falta enviar 1.')).toBeTruthy()
   await userEvent.click(link)
 
-  expect(await screen.findByText('✓ Recordatorio enviado hoy')).toBeTruthy()
+  expect(await screen.findByText(/✓ Recordatorio del día del vencimiento ya enviado/)).toBeTruthy()
+  expect(screen.queryByRole('link', { name: /por WhatsApp$/ })).toBeNull() // no se puede repetir
   expect(await screen.findByText('Ya enviaste todos los de hoy.')).toBeTruthy()
   expect(posts()).toEqual([['/api/reminders', { memberId: 7, type: 'DUE' }]])
 })
@@ -97,6 +102,7 @@ test('la ficha muestra cada mensaje, y mandar el del saldo no marca el del venci
 
   await waitFor(() => expect(screen.getAllByText('✓ Recordatorio enviado hoy')).toHaveLength(1))
   expect(screen.getByRole('link', { name: /^Enviar recordatorio a Ana/ })).toBeTruthy()
+  expect(screen.getByRole('link', { name: /^Enviar de nuevo a Ana/ })).toBeTruthy() // el de saldo se puede repetir
   expect(posts()).toEqual([['/api/reminders', { memberId: 7, type: 'BALANCE' }]])
 })
 
@@ -107,5 +113,26 @@ test('si no se pudo registrar, avisa y no lo marca como enviado', async () => {
   await userEvent.click(await screen.findByRole('link', { name: /^Enviar recordatorio a Ana/ }))
 
   expect((await screen.findByRole('alert')).textContent).toContain('El envío no quedó registrado')
-  expect(screen.queryByText('✓ Recordatorio enviado hoy')).toBeNull()
+  expect(screen.queryByText(/ya enviado/)).toBeNull()
+})
+
+test('si no lo envió, lo deshace y puede mandarlo', async () => {
+  sent = ['DUE']
+  renderApp('/')
+
+  await userEvent.click(await screen.findByRole('button', { name: /^No lo envié/ }))
+
+  expect(await screen.findByRole('link', { name: /^Enviar recordatorio a Ana/ })).toBeTruthy()
+  expect(screen.queryByText(/ya enviado/)).toBeNull()
+  expect(await screen.findByText('Falta enviar 1.')).toBeTruthy()
+})
+
+test('después de enviarlo y deshacerlo no queda marcado', async () => {
+  renderApp('/')
+
+  await userEvent.click(await screen.findByRole('link', { name: /^Enviar recordatorio a Ana/ }))
+  await userEvent.click(await screen.findByRole('button', { name: /^No lo envié/ }))
+
+  expect(await screen.findByRole('link', { name: /^Enviar recordatorio a Ana/ })).toBeTruthy()
+  expect(screen.queryByText(/ya enviado/)).toBeNull()
 })

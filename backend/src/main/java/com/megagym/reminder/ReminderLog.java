@@ -1,6 +1,7 @@
 package com.megagym.reminder;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 import com.megagym.member.Member;
 
@@ -21,7 +22,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * Recordatorio que el dueño abrió para enviar. Con los enlaces wa.me no se puede saber si después
- * tocó "Enviar" en WhatsApp: se toma como enviado.
+ * tocó "Enviar" en WhatsApp: se toma como enviado, y si no lo mandó puede deshacerlo.
  */
 @Entity
 @Table(name = "reminder_logs")
@@ -44,9 +45,14 @@ public class ReminderLog {
     @Column(nullable = false, updatable = false)
     private Instant sentAt;
 
-    public ReminderLog(Member member, ReminderType type, Instant sentAt) {
+    /** Vencimiento que avisó; null en los de saldo pendiente. */
+    @Column(updatable = false)
+    private LocalDate dueDate;
+
+    public ReminderLog(Member member, ReminderType type, LocalDate dueDate, Instant sentAt) {
         this.member = member;
         this.type = type;
+        this.dueDate = type.isOncePerFee() ? dueDate : null;
         this.sentAt = sentAt;
     }
 }

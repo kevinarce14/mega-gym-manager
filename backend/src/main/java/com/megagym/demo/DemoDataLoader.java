@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.megagym.fee.FeeRequest;
 import com.megagym.fee.FeeResponse;
 import com.megagym.fee.FeeService;
+import com.megagym.fee.MemberBillingService;
 import com.megagym.fee.PaymentRequest;
 import com.megagym.fee.VoidPaymentRequest;
 import com.megagym.member.Member;
@@ -59,6 +60,7 @@ public class DemoDataLoader {
     private final DemoProperties properties;
     private final MemberService memberService;
     private final FeeService feeService;
+    private final MemberBillingService billingService;
     private final MemberPhotoService photoService;
     private final PhotoConsentService consentService;
     private final PriceService priceService;
@@ -70,12 +72,14 @@ public class DemoDataLoader {
     private final Clock clock;
 
     public DemoDataLoader(DemoProperties properties, MemberService memberService, FeeService feeService,
+            MemberBillingService billingService,
             MemberPhotoService photoService, PhotoConsentService consentService, PriceService priceService,
             MemberRepository memberRepository, MemberDeactivationRepository deactivationRepository,
             PriceRepository priceRepository, ReminderLogRepository reminderRepository, EntityManager entityManager, Clock clock) {
         this.properties = properties;
         this.memberService = memberService;
         this.feeService = feeService;
+        this.billingService = billingService;
         this.photoService = photoService;
         this.consentService = consentService;
         this.priceService = priceService;
@@ -146,7 +150,8 @@ public class DemoDataLoader {
         }
         if (demo.getReminder() != null) {
             Instant sentAt = clock.instant().minus(demo.getRemindedDaysAgo(), ChronoUnit.DAYS);
-            reminderRepository.save(new ReminderLog(member, demo.getReminder(), sentAt));
+            reminderRepository.save(new ReminderLog(member, demo.getReminder(),
+                    billingService.of(member).dueDate(), sentAt));
         }
         if (demo.getLeftDaysAgo() != null) {
             member.deactivate();

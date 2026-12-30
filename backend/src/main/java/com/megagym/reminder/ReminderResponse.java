@@ -1,5 +1,7 @@
 package com.megagym.reminder;
 
+import java.time.LocalDate;
+
 import com.megagym.member.MemberSummary;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,6 +14,7 @@ public record ReminderResponse(
         String message,
         @Schema(description = "Enlace que abre WhatsApp con el mensaje escrito; null si lo envía el servidor")
         String link,
-        @Schema(description = "true = ya se envió hoy")
-        boolean sentToday) {
+        @Schema(description = "Día en que se envió; null si todavía no. Los de vencimiento se envían una vez por cuota; "
+                + "el de saldo se puede repetir, y solo se informa si se envió hoy")
+        LocalDate sentOn) {
 }

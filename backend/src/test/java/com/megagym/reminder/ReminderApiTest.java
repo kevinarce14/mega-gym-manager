@@ -43,7 +43,10 @@ class ReminderApiTest {
                 .startsWith("https://wa.me/5491130601712?text=%C2%A1Hola%20Ana");
 
         assertThat(mvc.get().uri("/api/members/" + memberId + "/reminders").exchange()).hasStatusOk()
-                .bodyJson().extractingPath("$[1].sentToday").isEqualTo(true);
+                .bodyJson().extractingPath("$[0].sentOn").asString().isNotBlank();
+        assertThat(mvc.delete().uri("/api/members/" + memberId + "/reminders/BALANCE").exchange()).hasStatus(204);
+        assertThat(mvc.get().uri("/api/members/" + memberId + "/reminders").exchange())
+                .bodyJson().extractingPath("$[0].sentOn").isNull();
         assertThat(mvc.get().uri("/api/reminders/today").exchange()).hasStatusOk();
     }
 
@@ -53,5 +56,7 @@ class ReminderApiTest {
         assertThat(invalid).hasStatus(400).bodyJson()
                 .extractingPath("$.errors.type").isEqualTo("El tipo de recordatorio es obligatorio");
         assertThat(post("/api/reminders", "{ \"memberId\": 999999, \"type\": \"DUE\" }")).hasStatus(404);
+        assertThat(mvc.delete().uri("/api/members/999999/reminders/DUE").exchange()).hasStatus(404);
+        assertThat(mvc.delete().uri("/api/members/1/reminders/OTRO").exchange()).hasStatus(400);
     }
 }
