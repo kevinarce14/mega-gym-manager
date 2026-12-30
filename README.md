@@ -58,7 +58,7 @@ $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create
 
 El resto de las variables tiene valores por defecto que sirven para desarrollo. Cada una está explicada en `.env.example`.
 
-El usuario administrador se crea solo la **primera vez** que arranca el backend. Si después cambiás `ADMIN_PASSWORD`, no pasa nada: la contraseña se cambia desde la app (o con `ADMIN_RESET_PASSWORD`, ver *Problemas frecuentes*).
+El usuario administrador se crea solo la **primera vez** que arranca el backend. Si después cambiás `ADMIN_PASSWORD`, no pasa nada: la contraseña se cambia en `/configuracion?ver=clave` (o con `ADMIN_RESET_PASSWORD`, ver *Problemas frecuentes*).
 
 ### 2. Base de datos
 
@@ -195,7 +195,7 @@ Las del backend están listadas en `render.yaml` y se cargan en Render → **Env
 
 - **`DB_URL`** usa la conexión con pooling de Neon y **`SPRING_FLYWAY_URL`** la directa (el mismo host, sin `-pooler`). Las dos van en formato `jdbc:postgresql://host/base?sslmode=require`, sin usuario ni contraseña.
 - **`CORS_ALLOWED_ORIGINS`** es la dirección de las pantallas en Render, sin barra final. Admite varias separadas por comas.
-- **`ADMIN_PASSWORD`** solo se usa la primera vez. Después, la contraseña se cambia desde Configuración.
+- **`ADMIN_PASSWORD`** solo se usa la primera vez. Después, la contraseña se cambia en `/configuracion?ver=clave`, y los días y estados en `/configuracion?ver=dias`. No tienen botón en la app, para que el dueño no los modifique sin querer.
 
 El frontend usa **`VITE_API_URL`**, la dirección del backend. Render la completa sola. Si cambia, hay que volver a publicar.
 

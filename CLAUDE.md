@@ -110,7 +110,7 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
 | **Inactivo** | Más de 2 meses sin cuota vigente | Gris |
 | **Con deuda** | Etiqueta extra si alguna cuota tiene saldo pendiente | Badge |
 
-Los umbrales (3 días, 2 meses) son configurables.
+Los umbrales (3 días, 2 meses) son configurables, pero los cambia Kevin (ver Configuración, sección 9).
 
 ### 5.5 Recordatorios por WhatsApp (MVP)
 - Se envían desde el **número personal del dueño**.
@@ -216,7 +216,7 @@ Documentar todo en Swagger (`/swagger-ui.html`).
    - **`/permiso`** (sin login): lo que abre el socio con el QR. El código va después del `#` para que no quede en los registros del servidor.
 6. **Registrar pago:** elegir socio (buscador; si no aparece, "Registrar socio nuevo" lleva al alta con lo buscado ya completado y vuelve al pago), medio de pago (completa el monto sugerido), cantidad de meses, monto entregado (si es menor, avisa que queda saldo) y confirmación con la nueva fecha de vencimiento.
 7. **Reportes:** caja del mes, pagos pendientes, altas y bajas.
-8. **Configuración:** precios, plantillas de WhatsApp, umbrales y cambio de contraseña.
+8. **Configuración:** precios y plantillas de WhatsApp. Los umbrales y el cambio de contraseña no tienen botón, para que el dueño no los toque: los cambia Kevin en `/configuracion?ver=dias` y `/configuracion?ver=clave`.
 
 ### Identidad visual
 - Nombre: **MEGA GYM**. Logo: Kevin lo agrega en `frontend/public/`.
@@ -268,7 +268,7 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 
 Ya resueltos: Mercado Pago cuesta lo mismo que la transferencia, la cuota de quien paga atrasado arranca el día del pago, y **no** se cargan los pagos del libro anteriores a diciembre de 2026.
 
-- **Cuándo un socio pasa a "Inactivo":** ¿a los 2 meses sin pagar o antes? (sección 5.4). Hoy: 2 meses (se cambia en Configuración). El aviso de cuota vencida se deja de sugerir a los 10 días.
+- **Cuándo un socio pasa a "Inactivo":** ¿a los 2 meses sin pagar o antes? (sección 5.4). Hoy: 2 meses (se cambia en `/configuracion?ver=dias`). El aviso de cuota vencida se deja de sugerir a los 10 días.
 - **Login con Google:** ¿tiene cuenta de Google (Gmail)? ¿Cuál quiere usar para entrar? (sección 4, "Mejoras planificadas").
 - **Usuario y contraseña de respaldo:** qué usuario quiere (hoy `ADMIN_USERNAME`).
 
