@@ -1,6 +1,7 @@
-# Backend en Render ("Blueprint"): Render lee este archivo y crea el servicio con esta configuración.
-# Los valores con "sync: false" son secretos o dependen de la cuenta: Render los pide una sola vez en
-# su panel. Nunca se escriben acá, porque el repositorio es público.
+# La app del gimnasio en Render ("Blueprint"): Render lee este archivo y crea los servicios con esta
+# configuración: el backend (mega-gym-api) y las pantallas (mega-gym).
+# Los valores con "sync: false" son secretos o dependen de la cuenta: Render los pide solo al crear el
+# Blueprint. Después se cambian a mano en su panel. Nunca se escriben acá: el repositorio es público.
 services:
   - type: web
     name: mega-gym-api
@@ -46,7 +47,48 @@ services:
       # --- Sesiones y frontend ---
       - key: JWT_SECRET
         generateValue: true       # Render inventa una clave de 256 bits
-      - key: CORS_ALLOWED_ORIGINS # dominio de Vercel, sin barra final
+      - key: CORS_ALLOWED_ORIGINS # dirección de las pantallas (servicio mega-gym), sin barra final
         sync: false
       - key: API_DOCS_ENABLED     # Swagger solo en desarrollo
         value: "false"
+
+  # Las pantallas: archivos ya compilados (sitio estático). Es gratis y no gasta las horas del backend.
+  - type: web
+    name: mega-gym
+    runtime: static
+    branch: main
+    autoDeployTrigger: checksPass
+    rootDir: frontend
+    buildFilter:
+      paths:
+        - frontend/**
+        - render.yaml
+    # Si falta la dirección del backend, corta acá: compilaría igual, pero la app no podría conectarse.
+    buildCommand: test -n "$VITE_API_URL" && npm ci --include=dev && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_URL         # la dirección pública del backend: la completa Render
+        fromService:
+          type: web
+          name: mega-gym-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: NODE_VERSION         # la misma que usa la CI
+        value: "24"
+      - key: SKIP_INSTALL_DEPS    # las dependencias las instala buildCommand (npm ci)
+        value: "true"
+    # Las rutas (/socios, /permiso...) las resuelve React: todo lo que no sea un archivo abre index.html.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    # Los mismos encabezados de seguridad que frontend/vercel.json (que ahora usa solo la demo).
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
