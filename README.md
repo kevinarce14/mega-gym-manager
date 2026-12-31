@@ -162,6 +162,8 @@ La misma demo, publicada para mostrarla con un enlace. Usa servicios separados d
 
 El usuario y la contraseña se ven en la pantalla de entrada, ya completados: alcanza con tocar "Entrar a la demo". Los datos se cargan de nuevo cada vez que el servidor arranca, y Render lo apaga después de 15 minutos sin visitas. No se puede cambiar la contraseña ni subir fotos. Los primeros 10 días del mes, los reportes se abren en el mes anterior, porque el actual casi no tiene pagos.
 
+Al instalarla en el celular aparece como **MEGA GYM DEMO**, para no confundirla con la del gimnasio.
+
 No usar un servicio que la mantenga despierta: si no se reinicia, los datos quedan viejos.
 
 ## Tests
