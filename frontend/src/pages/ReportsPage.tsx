@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { fetchCashReport, fetchDebtorsReport, fetchMembersMovement } from '../api/reports'
 import { CashReportView } from '../components/CashReportView'
+import { DayPassesList } from '../components/DayPassesList'
 import { DebtorsReportView } from '../components/DebtorsReportView'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { MembersMovementView } from '../components/MembersMovementView'
@@ -57,6 +58,7 @@ function CashSection({ month }: { month: string }) {
       {(report) => (
         <>
           <CashReportView report={report} />
+          {report.dayPasses.items.length > 0 && <DayPassesList dayPasses={report.dayPasses} />}
           {/* key: al cambiar de mes, la lista vuelve a mostrarse acortada. */}
           {report.payers.length > 0 && <PayersList key={report.month} month={report.month} payers={report.payers} />}
         </>

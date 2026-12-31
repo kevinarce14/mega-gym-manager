@@ -20,6 +20,7 @@ const payer = (memberId: number, changes = {}) => ({
   ...changes,
 })
 let payers: ReturnType<typeof payer>[]
+let dayPasses: { total: number; items: object[] }
 
 const cash = (month: string) => ({
   month,
@@ -31,6 +32,7 @@ const cash = (month: string) => ({
     { paymentMethod: 'MERCADO_PAGO', paymentMethodLabel: 'Mercado Pago', total: 0, payments: 0 },
   ],
   payers: month === previous ? [] : payers,
+  dayPasses,
 })
 
 const debtor = (id: number, lastName: string, daysOverdue: number | null, balance: number) => ({
@@ -58,6 +60,7 @@ let debtors: ReturnType<typeof debtor>[]
 
 beforeEach(() => {
   payers = []
+  dayPasses = { total: 0, items: [] }
   debtors = [debtor(1, 'Gómez', 12, 35000), debtor(2, 'Pérez', null, 0), debtor(3, 'Sosa', 0, 5000)]
   vi.stubGlobal('fetch', fetchMock)
   fetchMock.mockReset()
@@ -111,6 +114,35 @@ test('la caja numera a quienes pagaron, con sus etiquetas y el enlace a la ficha
   expect(second.textContent).toMatch(/^2\.Ana Apellido2Con deuda02\/12 · Efectivo y Transferencia/)
   expect(within(first).getByRole('link').getAttribute('href')).toBe('/socios/1')
   expect(within(third).queryByRole('link')).toBeNull() // dado de baja: no tiene ficha
+})
+
+test('los días sueltos se cuentan aparte y se pueden anular', async () => {
+  const items = [
+    { id: 7, paidAt: '2026-12-03', amount: 10000, paymentMethodLabel: 'Efectivo' },
+    { id: 8, paidAt: '2026-12-09', amount: 10000, paymentMethodLabel: 'Transferencia' },
+  ]
+  dayPasses = { total: 20000, items }
+  renderApp('/reportes')
+
+  const section = within(await screen.findByRole('region', { name: 'Días sueltos' }))
+  expect(section.getByText(/^Días sueltos: 2 · \$\s20\.000$/)).toBeTruthy()
+  await userEvent.click(section.getByText(/^Días sueltos/))
+  await userEvent.click(section.getByRole('button', { name: /del 09\/12\/2026/ }))
+  await userEvent.type(section.getByLabelText('Motivo de la anulación'), 'Repetido')
+  dayPasses = { total: 10000, items: items.slice(0, 1) }
+  await userEvent.click(section.getByRole('button', { name: 'Anular pago' }))
+
+  expect(await section.findByText(/^Días sueltos: 1 · \$\s10\.000$/)).toBeTruthy()
+  const [url, init] = fetchMock.mock.calls.find(([, options]) => options?.method === 'POST')!
+  expect(url).toBe('/api/day-passes/8/void')
+  expect(JSON.parse(init?.body as string)).toEqual({ reason: 'Repetido' })
+})
+
+test('sin días sueltos en el mes no se muestra la sección', async () => {
+  renderApp('/reportes')
+
+  await screen.findByRole('region', { name: 'Caja del mes' })
+  expect(screen.queryByRole('region', { name: 'Días sueltos' })).toBeNull()
 })
 
 test('si pagaron muchos muestra los primeros 10 y permite ver todos', async () => {

@@ -18,6 +18,9 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.megagym.daypass.DayPass;
+import com.megagym.daypass.DayPassRepository;
+import com.megagym.daypass.DayPassResponse;
 import com.megagym.fee.MemberBilling;
 import com.megagym.fee.MemberBillingService;
 import com.megagym.fee.MemberStatus;
@@ -30,6 +33,7 @@ import com.megagym.member.MemberDeactivationRepository;
 import com.megagym.member.MemberRepository;
 import com.megagym.member.MemberSummary;
 import com.megagym.price.PaymentMethod;
+import com.megagym.report.CashReport.DayPasses;
 import com.megagym.report.CashReport.MethodTotal;
 import com.megagym.report.CashReport.Payer;
 import com.megagym.report.DebtorsReport.Debtor;
@@ -41,14 +45,17 @@ import com.megagym.report.MembersMovementReport.Movement;
 public class ReportService {
 
     private final PaymentRepository paymentRepository;
+    private final DayPassRepository dayPassRepository;
     private final MemberRepository memberRepository;
     private final MemberDeactivationRepository deactivationRepository;
     private final MemberBillingService billingService;
     private final Clock clock;
 
-    public ReportService(PaymentRepository paymentRepository, MemberRepository memberRepository,
-            MemberDeactivationRepository deactivationRepository, MemberBillingService billingService, Clock clock) {
+    public ReportService(PaymentRepository paymentRepository, DayPassRepository dayPassRepository,
+            MemberRepository memberRepository, MemberDeactivationRepository deactivationRepository,
+            MemberBillingService billingService, Clock clock) {
         this.paymentRepository = paymentRepository;
+        this.dayPassRepository = dayPassRepository;
         this.memberRepository = memberRepository;
         this.deactivationRepository = deactivationRepository;
         this.billingService = billingService;
@@ -57,9 +64,13 @@ public class ReportService {
 
     public CashReport cash(YearMonth requested) {
         YearMonth month = orCurrent(requested);
-        Map<PaymentMethod, PaymentMethodTotal> totals = paymentRepository
-                .totalsByMethod(month.atDay(1), month.atEndOfMonth()).stream()
-                .collect(Collectors.toMap(PaymentMethodTotal::paymentMethod, Function.identity()));
+        List<DayPass> dayPasses = dayPassRepository
+                .findByVoidedFalseAndPaidAtBetweenOrderByPaidAtAscIdAsc(month.atDay(1), month.atEndOfMonth());
+        // Cada pago por día entra como un total de un solo pago, y se suma al de las cuotas del mismo medio.
+        Map<PaymentMethod, PaymentMethodTotal> totals = Stream.concat(
+                        paymentRepository.totalsByMethod(month.atDay(1), month.atEndOfMonth()).stream(),
+                        dayPasses.stream().map(pass -> new PaymentMethodTotal(pass.getPaymentMethod(), pass.getAmount(), 1)))
+                .collect(Collectors.toMap(PaymentMethodTotal::paymentMethod, Function.identity(), PaymentMethodTotal::plus));
 
         List<MethodTotal> byMethod = Arrays.stream(PaymentMethod.values())
                 .map(method -> totals.getOrDefault(method, new PaymentMethodTotal(method, BigDecimal.ZERO, 0)))
@@ -70,7 +81,10 @@ public class ReportService {
                 byMethod.stream().map(MethodTotal::total).reduce(BigDecimal.ZERO, BigDecimal::add),
                 byMethod.stream().mapToLong(MethodTotal::payments).sum(),
                 byMethod,
-                payers(month));
+                payers(month),
+                new DayPasses(
+                        dayPasses.stream().map(DayPass::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add),
+                        dayPasses.stream().map(DayPassResponse::from).toList()));
     }
 
     /** Un socio que pagó en varias partes (o varios meses juntos) ocupa una sola fila, con la suma. */

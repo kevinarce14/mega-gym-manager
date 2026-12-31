@@ -1,5 +1,6 @@
 /**
- * Demo online: la misma app publicada aparte, en Vercel, con VITE_DEMO=true.
+ * Demo: la misma app con VITE_DEMO=true. Online está publicada aparte, en Vercel; en la computadora se
+ * abre con "npm run demo", que lee .env.demo.
  * Es una función, y no una constante, para poder cambiarla en los tests.
  */
 export function isDemo() {

@@ -26,7 +26,16 @@ export function HomePage() {
       >
         Registrar pago
       </Link>
-      <div className="mt-6">
+      {/* Es poco frecuente: va chico, para no competir con el botón principal. */}
+      <div className="mt-1 text-center">
+        <Link
+          to="/pagos/dia"
+          className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-neutral-300 underline"
+        >
+          Cobrar un día suelto
+        </Link>
+      </div>
+      <div className="mt-4">
         {dashboardQuery.isPending && <p className="text-neutral-400">Cargando panel…</p>}
         {dashboardQuery.isError && (
           <ErrorMessage error={dashboardQuery.error} onRetry={() => void dashboardQuery.refetch()} />
