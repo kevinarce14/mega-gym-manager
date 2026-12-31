@@ -3,6 +3,7 @@
 .env
 .env.*
 !.env.example
+!.env.demo
 
 # ===== Dependencias y builds (por si se generan fuera de cada subproyecto) =====
 node_modules/

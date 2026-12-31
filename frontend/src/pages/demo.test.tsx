@@ -26,16 +26,31 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-test('se entra con un botón, avisa que es una demo y no ofrece cambiar la contraseña', async () => {
+test('muestra usuario y contraseña ya completados, avisa que es una demo y no ofrece cambiar la contraseña', async () => {
   renderApp('/configuracion')
-  expect(screen.queryByLabelText('Usuario')).toBeNull()
+  const intro = screen.getByRole('region', { name: 'Demo' })
+  expect(intro.textContent).toContain('Usuario: demo')
+  expect(intro.textContent).toContain('Contraseña: megagym-demo')
+  expect((screen.getByLabelText('Usuario') as HTMLInputElement).value).toBe('demo')
+  const password = screen.getByLabelText<HTMLInputElement>('Contraseña')
+  expect([password.type, password.value]).toEqual(['text', 'megagym-demo'])
 
   await userEvent.click(screen.getByRole('button', { name: 'Entrar a la demo' }))
 
   expect(await screen.findByText('Demo con datos inventados.')).toBeTruthy()
-  expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string).username).toBe('demo')
+  expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({ username: 'demo', password: 'megagym-demo' })
   expect(screen.getByRole('button', { name: 'Mensajes' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Contraseña' })).toBeNull()
+})
+
+test('fuera de la demo el login no muestra ni completa ningún dato', () => {
+  vi.stubEnv('VITE_DEMO', '')
+  renderApp('/login')
+
+  expect(screen.queryByText(/megagym-demo/)).toBeNull()
+  expect((screen.getByLabelText('Usuario') as HTMLInputElement).value).toBe('')
+  const password = screen.getByLabelText<HTMLInputElement>('Contraseña')
+  expect([password.type, password.value]).toEqual(['password', ''])
 })
 
 test('no se pueden cargar fotos', async () => {
