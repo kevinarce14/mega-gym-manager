@@ -4,6 +4,10 @@ import java.math.BigDecimal;
 
 import com.megagym.price.PaymentMethod;
 
-/** Resultado de PaymentRepository.totalsByMethod: lo cobrado con un medio de pago. */
+/** Lo cobrado con un medio de pago. Es el resultado de PaymentRepository.totalsByMethod. */
 public record PaymentMethodTotal(PaymentMethod paymentMethod, BigDecimal total, long payments) {
+
+    public PaymentMethodTotal plus(PaymentMethodTotal other) {
+        return new PaymentMethodTotal(paymentMethod, total.add(other.total), payments + other.payments);
+    }
 }

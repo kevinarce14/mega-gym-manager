@@ -35,6 +35,11 @@ const history = [
   price(2, 'TRANSFER', 'Transferencia', 60000, '2026-12-01'),
 ]
 
+const dayPrices = [
+  { id: 2, amount: 12000, validFrom: '2999-01-01' },
+  { id: 1, amount: 10000, validFrom: '2026-12-01' },
+]
+
 const fetchMock = vi.fn<typeof fetch>()
 let onWrite: (body: Record<string, unknown>) => Response
 
@@ -58,6 +63,7 @@ beforeEach(() => {
   fetchMock.mockReset()
   fetchMock.mockImplementation(async (input, init) => {
     if (init?.body) return onWrite(JSON.parse(init.body as string))
+    if (String(input).endsWith('/api/day-passes/prices')) return Response.json(dayPrices)
     return Response.json(String(input).endsWith('/api/prices/history') ? history : initial)
   })
   clearSession()
@@ -99,6 +105,23 @@ test('cargar un precio nuevo lo confirma y vacía el campo', async () => {
   expect((await screen.findByRole('status')).textContent).toMatch(/Transferencia: .*65\.000 desde hoy/)
   expect(writes()).toEqual([['/api/prices', { paymentMethod: 'TRANSFER', amount: 65000, validFrom: todayIso() }]])
   expect((screen.getByLabelText('Precio nuevo ($)') as HTMLInputElement).value).toBe('')
+})
+
+test('el precio por día se cambia aparte del precio de la cuota', async () => {
+  onWrite = (body) => Response.json({ ...body, id: 3 }, { status: 201 })
+  renderApp('/configuracion')
+
+  const section = within(await screen.findByRole('region', { name: 'Precio por día' }))
+  expect(section.getByText(/^\$\s10\.000$/)).toBeTruthy()
+  expect(section.getByText(/Próximo cambio: .*12\.000 desde el 01\/01\/2999/)).toBeTruthy()
+  await click('Guardar precio por día')
+  expect(section.getByText('Ingresá el precio, por ejemplo 10.000')).toBeTruthy()
+
+  await retype('Precio por día nuevo ($)', '11.000')
+  await click('Guardar precio por día')
+
+  expect((await section.findByRole('status')).textContent).toMatch(/11\.000 desde hoy/)
+  expect(writes()).toEqual([['/api/day-passes/prices', { amount: 11000, validFrom: todayIso() }]])
 })
 
 test.each(['', '0', '60.00'])('no acepta "%s" como precio', async (text) => {

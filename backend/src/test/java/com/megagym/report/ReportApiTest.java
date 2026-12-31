@@ -20,6 +20,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.megagym.TestcontainersConfiguration;
+import com.megagym.daypass.DayPass;
+import com.megagym.daypass.DayPassRepository;
 import com.megagym.fee.Fee;
 import com.megagym.fee.FeePeriod;
 import com.megagym.fee.FeeRepository;
@@ -54,6 +56,9 @@ class ReportApiTest {
 
     @Autowired
     private FeeRepository feeRepository;
+
+    @Autowired
+    private DayPassRepository dayPassRepository;
 
     @Autowired
     private Clock clock;
@@ -128,6 +133,33 @@ class ReportApiTest {
                       "paymentMethodLabels": ["Efectivo", "Transferencia"], "joinedThisMonth": false,
                       "hasDebt": true } ] }
                 """);
+    }
+
+    @Test
+    void laCajaSumaLosPagosPorDiaYLosListaAparteDeLosSocios() {
+        Fee fee = fee(member("Gómez", MAY_1), MAY_1);
+        fee.addPayment(new BigDecimal("55000"), PaymentMethod.CASH, MAY_1);
+        feeRepository.save(fee);
+        dayPassRepository.save(new DayPass(PaymentMethod.TRANSFER, new BigDecimal("10000.00"), MAY_31));
+        dayPassRepository.save(new DayPass(PaymentMethod.CASH, new BigDecimal("9000.50"), MAY_1));
+        dayPassRepository.save(new DayPass(PaymentMethod.CASH, new BigDecimal("10000.00"), MAY_1.minusDays(1))); // abril
+        dayPassRepository.save(new DayPass(PaymentMethod.CASH, new BigDecimal("10000.00"), MAY_31.plusDays(1))); // junio
+        DayPass voided = new DayPass(PaymentMethod.CASH, new BigDecimal("10000.00"), MAY_1);
+        voided.voidWith("Error");
+        dayPassRepository.save(voided);
+
+        var result = get("/api/reports/cash?month=2030-05");
+
+        assertThat(result).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                { "total": 74000.50, "payments": 3, "byMethod": [
+                    { "paymentMethod": "CASH", "total": 64000.50, "payments": 2 },
+                    { "paymentMethod": "MERCADO_PAGO", "total": 0, "payments": 0 },
+                    { "paymentMethod": "TRANSFER", "total": 10000.00, "payments": 1 } ],
+                  "dayPasses": { "total": 19000.50, "items": [
+                    { "paidAt": "2030-05-01", "amount": 9000.50, "paymentMethodLabel": "Efectivo" },
+                    { "paidAt": "2030-05-31", "amount": 10000.00, "paymentMethodLabel": "Transferencia" } ] } }
+                """);
+        assertThat(result).bodyJson().extractingPath("$.payers.length()").isEqualTo(1);
     }
 
     @Test

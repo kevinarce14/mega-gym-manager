@@ -119,7 +119,14 @@ cd backend
 .\demo.cmd reset    # borra lo que hayas cambiado y la carga de nuevo, con las fechas al día
 ```
 
-Reemplaza al paso 3: no pueden correr los dos backends a la vez. El frontend se inicia igual que siempre. Se entra con el usuario `demo` y la contraseña `megagym-demo`.
+Reemplaza al paso 3: no pueden correr los dos backends a la vez. El frontend, en otra terminal, se inicia en modo demo:
+
+```powershell
+cd frontend
+npm.cmd run demo
+```
+
+El usuario (`demo`) y la contraseña (`megagym-demo`) se ven en la pantalla de entrada, ya completados. En este modo las pantallas se comportan como en la demo online: no dejan subir fotos ni cambiar la contraseña. Para probar eso, usá `npm.cmd run dev`.
 
 Trae 50 socios ficticios que cubren todos los casos:
 
@@ -134,6 +141,7 @@ Trae 50 socios ficticios que cubren todos los casos:
 | Pagó la cuota en dos partes | Olivia Ojeda |
 | Pagó varios meses juntos | Rocío Quiroga |
 | Pago anulado | Walter Zárate |
+| Pagos por día | "Días sueltos", en la caja del mes |
 | Registro incompleto | Joaquín Ibarra |
 | Se fue y volvió | Yamil Bustos |
 | Dado de baja, para probar "Reactivar" | Marina Bravo: registrala de nuevo con el DNI `99372193` |
@@ -152,7 +160,7 @@ La misma demo, publicada para mostrarla con un enlace. Usa servicios separados d
 | Backend | **Otro espacio de trabajo** de Render: las 750 horas gratis se reparten entre los servicios de cada espacio | Blueprint con *Blueprint Path* `render-demo.yaml` |
 | Frontend | Un proyecto de Vercel, con el mismo repositorio y la carpeta `frontend` | `VITE_API_URL` (la dirección de Render) y `VITE_DEMO=true` |
 
-Se entra con un botón, sin usuario ni contraseña. Los datos se cargan de nuevo cada vez que el servidor arranca, y Render lo apaga después de 15 minutos sin visitas. No se puede cambiar la contraseña ni subir fotos. Los primeros 10 días del mes, los reportes se abren en el mes anterior, porque el actual casi no tiene pagos.
+El usuario y la contraseña se ven en la pantalla de entrada, ya completados: alcanza con tocar "Entrar a la demo". Los datos se cargan de nuevo cada vez que el servidor arranca, y Render lo apaga después de 15 minutos sin visitas. No se puede cambiar la contraseña ni subir fotos. Los primeros 10 días del mes, los reportes se abren en el mes anterior, porque el actual casi no tiene pagos.
 
 No usar un servicio que la mantenga despierta: si no se reinicia, los datos quedan viejos.
 

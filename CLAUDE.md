@@ -134,6 +134,12 @@ Los umbrales (3 días, 2 meses) son configurables, pero los cambia Kevin (ver Co
 - **Altas y bajas del mes.** Las altas que todavía no pagaron llevan la etiqueta "Sin pagos": por eso puede haber más altas que "nuevos" en la caja.
 - (Opcional) Exportar a Excel o CSV.
 
+### 5.7 Pago por día
+- Alguien paga **solo por entrenar ese día**. Es poco frecuente: lo principal sigue siendo la cuota mensual.
+- **No se pide ni se guarda ningún dato de la persona**, sea socio o no. No cambia estados, vencimientos ni deudas.
+- Precio: **$10.000**, igual con cualquier medio de pago (diciembre 2026). Se edita en Configuración, con historial. El monto sugerido se puede cambiar al cobrar.
+- Suma a la caja del mes (total y medio de pago) y se ve aparte: "Días sueltos: 4 · $40.000". Ahí se puede anular, con motivo.
+
 ## 6. Arquitectura y tecnologías
 
 **Monorepo:**
@@ -185,6 +191,8 @@ mega-gym/
 - **fees** (cuotas): `id`, `member_id`, `period_start`, `period_end`, `amount_due`, `payment_method` (con el que se fijó el precio), `status` (`PAID` | `PARTIAL`), `created_at`.
 - **payments**: `id`, `fee_id`, `paid_at`, `amount`, `payment_method` (`CASH` | `TRANSFER` | `MERCADO_PAGO`), `voided` (boolean), `void_reason`, `created_at`.
 - **prices**: `id`, `payment_method`, `amount`, `valid_from` (historial; el vigente es el más reciente).
+- **day_passes** (pagos por día, sin socio): `id`, `paid_at`, `amount`, `payment_method`, `voided`, `void_reason`, `created_at`.
+- **day_pass_prices**: `id`, `amount`, `valid_from` (historial; no depende del medio de pago).
 - **reminder_logs**: `id`, `member_id`, `type` (`BEFORE` | `DUE` | `OVERDUE` | `BALANCE`), `sent_at`, `due_date` (el vencimiento que avisó; null en los de saldo).
 - **settings** (una sola fila): nombre del gimnasio, umbrales (días "por vencer", meses para "inactivo", y desde y hasta cuándo se sugiere cada recordatorio) y plantillas de mensajes.
 - **users**: `id`, `username`, `password_hash` (BCrypt), `role`, `active` . Un solo admin, creado al iniciar desde variables de entorno.
@@ -198,6 +206,7 @@ mega-gym/
 - **Sin login:** `GET/POST /api/public/consents/{token}` (el socio lee el aviso y responde desde su teléfono)
 - `GET /api/members/{id}/fees` · `POST /api/members/{id}/fees` (nueva cuota con su primer pago; admite `months` para adelantados) · `GET /api/members/{id}/fees/preview?paymentMethod=&months=&paidAt=` (calcula fechas y total sin registrar)
 - `POST /api/fees/{id}/payments` (pago a una cuota parcial) · `POST /api/payments/{id}/void`
+- `POST /api/day-passes` · `POST /api/day-passes/{id}/void` · `GET /api/day-passes/price` (vigente) · `GET/POST /api/day-passes/prices` (historial)
 - `GET /api/dashboard` (contadores por estado + recordatorios del día)
 - `GET /api/reminders/today` · `GET /api/members/{id}/reminders` (los disponibles para un socio) · `POST /api/reminders` (registrar envío y devolver el link `wa.me`) · `DELETE /api/members/{id}/reminders/{type}` ("No lo envié")
 - `GET /api/reports/cash?month=YYYY-MM` · `GET /api/reports/debtors` · `GET /api/reports/members-movement?month=`
@@ -209,14 +218,14 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 ## 9. Pantallas
 
 1. **Login.**
-2. **Inicio (panel):** contadores (al día, por vencer, vencidos, con deuda), lista **"Recordatorios para hoy"** con botón de WhatsApp en cada socio, y botón grande **"Registrar pago"**.
+2. **Inicio (panel):** contadores (al día, por vencer, vencidos, con deuda), lista **"Recordatorios para hoy"** con botón de WhatsApp en cada socio, y botón grande **"Registrar pago"**. Debajo, un enlace chico **"Cobrar un día suelto"** (`/pagos/dia`): medio de pago, monto y listo.
 3. **Socios:** buscador por nombre, apellido o DNI (búsqueda instantánea), filtros por estado y "registro incompleto", lista con foto, nombre, estado (color) y vencimiento.
 4. **Ficha del socio:** datos, estado, vencimiento, saldo, historial de cuotas y pagos, botones "Registrar pago", "Enviar recordatorio" y "Editar".
 5. **Nuevo/editar socio:** formulario con obligatorios arriba y opcionales en un bloque "Más datos" que se puede completar después. El alta sigue con **Foto del socio** (permiso con el QR, con la hoja firmada o "no quiso foto"; después la cámara) y termina en el pago. A esa pantalla también se llega desde la ficha.
    - **`/permiso`** (sin login): lo que abre el socio con el QR. El código va después del `#` para que no quede en los registros del servidor.
 6. **Registrar pago:** elegir socio (buscador; si no aparece, "Registrar socio nuevo" lleva al alta con lo buscado ya completado y vuelve al pago), medio de pago (completa el monto sugerido), cantidad de meses, monto entregado (si es menor, avisa que queda saldo) y confirmación con la nueva fecha de vencimiento.
 7. **Reportes:** caja del mes, pagos pendientes, altas y bajas.
-8. **Configuración:** precios y plantillas de WhatsApp. Los umbrales y el cambio de contraseña no tienen botón, para que el dueño no los toque: los cambia Kevin en `/configuracion?ver=dias` y `/configuracion?ver=clave`.
+8. **Configuración:** precios (de la cuota y por día) y plantillas de WhatsApp. Los umbrales y el cambio de contraseña no tienen botón, para que el dueño no los toque: los cambia Kevin en `/configuracion?ver=dias` y `/configuracion?ver=clave`.
 
 ### Identidad visual
 - Nombre: **MEGA GYM**. Logo: Kevin lo agrega en `frontend/public/`.

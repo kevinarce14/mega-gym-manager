@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { AppLayout } from './components/AppLayout'
 import { ConsentPage } from './pages/ConsentPage'
+import { DayPassPage } from './pages/DayPassPage'
 import { EditMemberPage } from './pages/EditMemberPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="socios/:id/pago" element={<RegisterPaymentPage />} />
           <Route path="socios/:id/saldo" element={<PayBalancePage />} />
           <Route path="pagos/nuevo" element={<PickMemberPage />} />
+          <Route path="pagos/dia" element={<DayPassPage />} />
           <Route path="reportes" element={<ReportsPage />} />
           <Route path="configuracion" element={<SettingsPage />} />
           <Route path="socios/:id" element={<MemberPage />} />
