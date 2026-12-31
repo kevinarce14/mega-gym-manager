@@ -4,12 +4,13 @@ import { PAYMENT_METHODS, type PaymentMethod } from '../api/fees'
 import { createPrice, fetchPriceHistory, type Price } from '../api/prices'
 import { formatDate, formatMoney, parseMoney, todayIso } from '../lib/format'
 import { Button } from './Button'
+import { DayPassPriceSettings } from './DayPassPriceSettings'
 import { ErrorMessage } from './ErrorMessage'
 import { FormStatus } from './FormStatus'
 import { PaymentMethodField } from './PaymentMethodField'
 import { TextField } from './TextField'
 
-/** Precios vigentes, aumentos programados y carga de un precio nuevo. */
+/** Precios de la cuota (vigentes, programados y carga de uno nuevo) y, al final, el precio por día. */
 export function PriceSettings() {
   const query = useQuery({
     queryKey: ['prices', 'history'],
@@ -61,6 +62,7 @@ export function PriceSettings() {
         )}
       </section>
       <PriceForm />
+      <DayPassPriceSettings />
     </div>
   )
 }
@@ -106,7 +108,7 @@ function PriceForm() {
       }}
       className="space-y-4 rounded-2xl bg-white p-5 text-neutral-900"
     >
-      <h2 className="text-lg font-bold">Cambiar un precio</h2>
+      <h2 className="text-lg font-bold">Cambiar el precio de la cuota</h2>
       <PaymentMethodField value={paymentMethod} onChange={(value) => edit(() => setPaymentMethod(value))} />
       <TextField
         label="Precio nuevo ($)"

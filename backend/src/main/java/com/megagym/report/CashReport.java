@@ -5,11 +5,12 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 
+import com.megagym.daypass.DayPassResponse;
 import com.megagym.price.PaymentMethod;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** Caja de un mes: lo cobrado según la fecha de cada pago, sin contar los anulados. */
+/** Caja de un mes: lo cobrado por cuotas y por día según la fecha de cada pago, sin contar los anulados. */
 public record CashReport(
         @Schema(type = "string", example = "2026-12")
         YearMonth month,
@@ -18,7 +19,12 @@ public record CashReport(
         @Schema(description = "Todos los medios de pago, aunque no tengan cobros")
         List<MethodTotal> byMethod,
         @Schema(description = "Socios que pagaron en el mes, uno por fila, en el orden en que pagaron")
-        List<Payer> payers) {
+        List<Payer> payers,
+        @Schema(description = "Pagos por día, que no son de ningún socio. Ya están sumados en total y byMethod")
+        DayPasses dayPasses) {
+
+    public record DayPasses(BigDecimal total, List<DayPassResponse> items) {
+    }
 
     public record MethodTotal(PaymentMethod paymentMethod, String paymentMethodLabel, BigDecimal total, long payments) {
     }

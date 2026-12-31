@@ -134,6 +134,7 @@ Trae 50 socios ficticios que cubren todos los casos:
 | Pagó la cuota en dos partes | Olivia Ojeda |
 | Pagó varios meses juntos | Rocío Quiroga |
 | Pago anulado | Walter Zárate |
+| Pagos por día | "Días sueltos", en la caja del mes |
 | Registro incompleto | Joaquín Ibarra |
 | Se fue y volvió | Yamil Bustos |
 | Dado de baja, para probar "Reactivar" | Marina Bravo: registrala de nuevo con el DNI `99372193` |

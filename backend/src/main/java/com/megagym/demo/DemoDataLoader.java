@@ -18,6 +18,10 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.megagym.daypass.DayPassPrice;
+import com.megagym.daypass.DayPassPriceRepository;
+import com.megagym.daypass.DayPassRequest;
+import com.megagym.daypass.DayPassService;
 import com.megagym.fee.FeeRequest;
 import com.megagym.fee.FeeResponse;
 import com.megagym.fee.FeeService;
@@ -64,9 +68,11 @@ public class DemoDataLoader {
     private final MemberPhotoService photoService;
     private final PhotoConsentService consentService;
     private final PriceService priceService;
+    private final DayPassService dayPassService;
     private final MemberRepository memberRepository;
     private final MemberDeactivationRepository deactivationRepository;
     private final PriceRepository priceRepository;
+    private final DayPassPriceRepository dayPassPriceRepository;
     private final ReminderLogRepository reminderRepository;
     private final EntityManager entityManager;
     private final Clock clock;
@@ -74,8 +80,10 @@ public class DemoDataLoader {
     public DemoDataLoader(DemoProperties properties, MemberService memberService, FeeService feeService,
             MemberBillingService billingService,
             MemberPhotoService photoService, PhotoConsentService consentService, PriceService priceService,
+            DayPassService dayPassService,
             MemberRepository memberRepository, MemberDeactivationRepository deactivationRepository,
-            PriceRepository priceRepository, ReminderLogRepository reminderRepository, EntityManager entityManager, Clock clock) {
+            PriceRepository priceRepository, DayPassPriceRepository dayPassPriceRepository,
+            ReminderLogRepository reminderRepository, EntityManager entityManager, Clock clock) {
         this.properties = properties;
         this.memberService = memberService;
         this.feeService = feeService;
@@ -83,9 +91,11 @@ public class DemoDataLoader {
         this.photoService = photoService;
         this.consentService = consentService;
         this.priceService = priceService;
+        this.dayPassService = dayPassService;
         this.memberRepository = memberRepository;
         this.deactivationRepository = deactivationRepository;
         this.priceRepository = priceRepository;
+        this.dayPassPriceRepository = dayPassPriceRepository;
         this.reminderRepository = reminderRepository;
         this.entityManager = entityManager;
         this.clock = clock;
@@ -99,6 +109,7 @@ public class DemoDataLoader {
         }
         LocalDate today = LocalDate.now(clock);
         loadPrices(today);
+        loadDayPasses(today);
         for (int i = 0; i < DemoMembers.ALL.size(); i++) {
             load(DemoMembers.ALL.get(i), i + 1, today);
             // Hibernate revisa si cambió algo de todo lo que tiene en memoria antes de cada consulta. Guardar
@@ -116,6 +127,16 @@ public class DemoDataLoader {
         savePrices(45_000, 50_000, thisMonth.minusYears(3));
         savePrices(50_000, 55_000, thisMonth.minusMonths(6));
         savePrices(55_000, 60_000, thisMonth.minusMonths(2));
+    }
+
+    /** Pocos, como en la vida real: la mayoría paga el mes. */
+    private void loadDayPasses(LocalDate today) {
+        dayPassPriceRepository.deleteAllInBatch();
+        dayPassPriceRepository.save(new DayPassPrice(BigDecimal.valueOf(10_000), today.withDayOfMonth(1).minusYears(3)));
+        dayPassService.create(new DayPassRequest(PaymentMethod.CASH, null, today.minusDays(33)));
+        dayPassService.create(new DayPassRequest(PaymentMethod.CASH, null, today.minusDays(24)));
+        dayPassService.create(new DayPassRequest(PaymentMethod.MERCADO_PAGO, null, today.minusDays(11)));
+        dayPassService.create(new DayPassRequest(PaymentMethod.CASH, null, today.minusDays(2)));
     }
 
     private void savePrices(int cash, int other, LocalDate validFrom) {
