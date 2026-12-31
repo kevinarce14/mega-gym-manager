@@ -140,6 +140,13 @@ Los umbrales (3 días, 2 meses) son configurables, pero los cambia Kevin (ver Co
 - Precio: **$10.000**, igual con cualquier medio de pago (diciembre 2026). Se edita en Configuración, con historial. El monto sugerido se puede cambiar al cobrar.
 - Suma a la caja del mes (total y medio de pago) y se ve aparte: "Días sueltos: 4 · $40.000". Ahí se puede anular, con motivo.
 
+### 5.8 Bebidas
+- **Lista corta y genérica, sin marcas**, con su precio: Powerade 1,5 L ($3.500), Agua grande ($3.500), Agua chica ($2.000). Se edita en Configuración → Bebidas. Lo que no está en la lista se vende como **"Otra"**, escribiendo el monto.
+- El precio es el mismo con cualquier medio de pago (a confirmar). No se piden datos de la persona.
+- Cada venta copia el nombre y el monto: cambiar o quitar una bebida de la lista no modifica lo vendido.
+- Suma a la caja del mes y se ve aparte, en una línea: "Bebidas: 23 · $68.500". Al tocarla: cuánto de cada una y las ventas, que se pueden anular con motivo.
+- **No hay control de stock ni de ganancia**: lo que muestra la caja es lo cobrado.
+
 ## 6. Arquitectura y tecnologías
 
 **Monorepo:**
@@ -193,6 +200,8 @@ mega-gym/
 - **prices**: `id`, `payment_method`, `amount`, `valid_from` (historial; el vigente es el más reciente).
 - **day_passes** (pagos por día, sin socio): `id`, `paid_at`, `amount`, `payment_method`, `voided`, `void_reason`, `created_at`.
 - **day_pass_prices**: `id`, `amount`, `valid_from` (historial; no depende del medio de pago).
+- **drinks** (lista de bebidas): `id`, `name` (único sin distinguir mayúsculas), `price`, `created_at`.
+- **drink_sales**: `id`, `sold_at`, `drink_name` (copia; "Otra" si no es de la lista), `quantity`, `amount` (total), `payment_method`, `voided`, `void_reason`, `created_at`.
 - **reminder_logs**: `id`, `member_id`, `type` (`BEFORE` | `DUE` | `OVERDUE` | `BALANCE`), `sent_at`, `due_date` (el vencimiento que avisó; null en los de saldo).
 - **settings** (una sola fila): nombre del gimnasio, umbrales (días "por vencer", meses para "inactivo", y desde y hasta cuándo se sugiere cada recordatorio) y plantillas de mensajes.
 - **users**: `id`, `username`, `password_hash` (BCrypt), `role`, `active` . Un solo admin, creado al iniciar desde variables de entorno.
@@ -207,6 +216,7 @@ mega-gym/
 - `GET /api/members/{id}/fees` · `POST /api/members/{id}/fees` (nueva cuota con su primer pago; admite `months` para adelantados) · `GET /api/members/{id}/fees/preview?paymentMethod=&months=&paidAt=` (calcula fechas y total sin registrar)
 - `POST /api/fees/{id}/payments` (pago a una cuota parcial) · `POST /api/payments/{id}/void`
 - `POST /api/day-passes` · `POST /api/day-passes/{id}/void` · `GET /api/day-passes/price` (vigente) · `GET/POST /api/day-passes/prices` (historial)
+- `GET/POST /api/drinks` · `PUT/DELETE /api/drinks/{id}` · `POST /api/drink-sales` · `POST /api/drink-sales/{id}/void`
 - `GET /api/dashboard` (contadores por estado + recordatorios del día)
 - `GET /api/reminders/today` · `GET /api/members/{id}/reminders` (los disponibles para un socio) · `POST /api/reminders` (registrar envío y devolver el link `wa.me`) · `DELETE /api/members/{id}/reminders/{type}` ("No lo envié")
 - `GET /api/reports/cash?month=YYYY-MM` · `GET /api/reports/debtors` · `GET /api/reports/members-movement?month=`
@@ -218,14 +228,14 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 ## 9. Pantallas
 
 1. **Login.**
-2. **Inicio (panel):** contadores (al día, por vencer, vencidos, con deuda), lista **"Recordatorios para hoy"** con botón de WhatsApp en cada socio, y botón grande **"Registrar pago"**. Debajo, un enlace chico **"Cobrar un día suelto"** (`/pagos/dia`): medio de pago, monto y listo.
+2. **Inicio (panel):** contadores (al día, por vencer, vencidos, con deuda), lista **"Recordatorios para hoy"** con botón de WhatsApp en cada socio, y botón grande **"Registrar pago"**. Debajo, dos enlaces chicos en el mismo renglón: **"Día suelto"** (`/pagos/dia`) y **"Bebida"** (`/pagos/bebida`).
 3. **Socios:** buscador por nombre, apellido o DNI (búsqueda instantánea), filtros por estado y "registro incompleto", lista con foto, nombre, estado (color) y vencimiento.
 4. **Ficha del socio:** datos, estado, vencimiento, saldo, historial de cuotas y pagos, botones "Registrar pago", "Enviar recordatorio" y "Editar".
 5. **Nuevo/editar socio:** formulario con obligatorios arriba y opcionales en un bloque "Más datos" que se puede completar después. El alta sigue con **Foto del socio** (permiso con el QR, con la hoja firmada o "no quiso foto"; después la cámara) y termina en el pago. A esa pantalla también se llega desde la ficha.
    - **`/permiso`** (sin login): lo que abre el socio con el QR. El código va después del `#` para que no quede en los registros del servidor.
 6. **Registrar pago:** elegir socio (buscador; si no aparece, "Registrar socio nuevo" lleva al alta con lo buscado ya completado y vuelve al pago), medio de pago (completa el monto sugerido), cantidad de meses, monto entregado (si es menor, avisa que queda saldo) y confirmación con la nueva fecha de vencimiento.
 7. **Reportes:** caja del mes, pagos pendientes, altas y bajas.
-8. **Configuración:** precios (de la cuota y por día) y plantillas de WhatsApp. Los umbrales y el cambio de contraseña no tienen botón, para que el dueño no los toque: los cambia Kevin en `/configuracion?ver=dias` y `/configuracion?ver=clave`.
+8. **Configuración:** precios (de la cuota y por día), bebidas y plantillas de WhatsApp. Los umbrales y el cambio de contraseña no tienen botón, para que el dueño no los toque: los cambia Kevin en `/configuracion?ver=dias` y `/configuracion?ver=clave`.
 
 ### Identidad visual
 - Nombre: **MEGA GYM**. Logo: Kevin lo agrega en `frontend/public/`.
@@ -278,6 +288,7 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 Ya resueltos: Mercado Pago cuesta lo mismo que la transferencia, la cuota de quien paga atrasado arranca el día del pago, y **no** se cargan los pagos del libro anteriores a diciembre de 2026.
 
 - **Cuándo un socio pasa a "Inactivo":** ¿a los 2 meses sin pagar o antes? (sección 5.4). Hoy: 2 meses (se cambia en `/configuracion?ver=dias`). El aviso de cuota vencida se deja de sugerir a los 10 días.
+- **Bebidas:** ¿anotaría cada venta? ¿Valen lo mismo con cualquier medio de pago? ¿Vende algo más (barritas, proteína)? Si es así, conviene pasar a "Productos" (sección 5.8).
 - **Login con Google:** ¿tiene cuenta de Google (Gmail)? ¿Cuál quiere usar para entrar? (sección 4, "Mejoras planificadas").
 - **Usuario y contraseña de respaldo:** qué usuario quiere (hoy `ADMIN_USERNAME`).
 

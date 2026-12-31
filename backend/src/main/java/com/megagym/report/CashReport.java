@@ -6,11 +6,12 @@ import java.time.YearMonth;
 import java.util.List;
 
 import com.megagym.daypass.DayPassResponse;
+import com.megagym.drink.DrinkSaleResponse;
 import com.megagym.price.PaymentMethod;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** Caja de un mes: lo cobrado por cuotas y por día según la fecha de cada pago, sin contar los anulados. */
+/** Caja de un mes: lo cobrado por cuotas, por día y por bebidas según la fecha de cada pago, sin contar los anulados. */
 public record CashReport(
         @Schema(type = "string", example = "2026-12")
         YearMonth month,
@@ -21,7 +22,26 @@ public record CashReport(
         @Schema(description = "Socios que pagaron en el mes, uno por fila, en el orden en que pagaron")
         List<Payer> payers,
         @Schema(description = "Pagos por día, que no son de ningún socio. Ya están sumados en total y byMethod")
-        DayPasses dayPasses) {
+        DayPasses dayPasses,
+        @Schema(description = "Venta de bebidas. Ya está sumada en total y byMethod")
+        DrinkSales drinks) {
+
+    public record DrinkSales(
+            BigDecimal total,
+            @Schema(description = "Unidades vendidas")
+            int units,
+            @Schema(description = "Cuánto se vendió de cada bebida, primero la que más se vendió")
+            List<DrinkTotal> byDrink,
+            @Schema(description = "Cada venta, primero las más nuevas")
+            List<DrinkSaleResponse> items) {
+    }
+
+    public record DrinkTotal(String drinkName, int units, BigDecimal total) {
+
+        public DrinkTotal plus(DrinkTotal other) {
+            return new DrinkTotal(drinkName, units + other.units, total.add(other.total));
+        }
+    }
 
     public record DayPasses(BigDecimal total, List<DayPassResponse> items) {
     }

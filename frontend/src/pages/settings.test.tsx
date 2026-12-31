@@ -76,11 +76,11 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-test('el menú solo ofrece precios y mensajes', async () => {
+test('el menú solo ofrece precios, bebidas y mensajes', async () => {
   renderApp('/configuracion')
 
   const menu = within(await screen.findByRole('group', { name: 'Elegir sección' }))
-  expect(menu.getAllByRole('button').map((button) => button.textContent)).toEqual(['Precios', 'Mensajes'])
+  expect(menu.getAllByRole('button').map((button) => button.textContent)).toEqual(['Precios', 'Bebidas', 'Mensajes'])
 })
 
 test('muestra el precio vigente de cada medio y los cambios programados', async () => {

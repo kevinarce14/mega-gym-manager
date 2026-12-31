@@ -7,6 +7,7 @@ import { useInvalidateBilling } from '../lib/useFees'
 import { Button } from './Button'
 import { PaymentError } from './PaymentError'
 import { PaymentMethodField } from './PaymentMethodField'
+import { StepButton } from './StepButton'
 import { TextField } from './TextField'
 
 const MAX_MONTHS = 12
@@ -161,26 +162,5 @@ export function PaymentForm({ member, onRegistered }: PaymentFormProps) {
         {mutation.isPending ? 'Registrando…' : 'Registrar pago'}
       </Button>
     </form>
-  )
-}
-
-type StepButtonProps = {
-  label: string
-  symbol: string
-  disabled: boolean
-  onClick: () => void
-}
-
-function StepButton({ label, symbol, disabled, onClick }: StepButtonProps) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="size-12 rounded-full bg-brand-black text-2xl font-bold text-white disabled:opacity-30"
-    >
-      {symbol}
-    </button>
   )
 }

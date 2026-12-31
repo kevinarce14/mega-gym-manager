@@ -1,6 +1,7 @@
 import type { PaymentMethod } from './fees'
 import { apiRequest } from './client'
 import type { DayPass } from './dayPasses'
+import type { DrinkSale } from './drinks'
 import type { MemberSummary } from './members'
 
 /** Los meses van como "AAAA-MM". */
@@ -18,6 +19,14 @@ export type CashReport = {
   payers: Payer[]
   /** Pagos por día. Ya están sumados en el total y en cada medio. */
   dayPasses: { total: number; items: DayPass[] }
+  /** Bebidas vendidas. También están sumadas en el total y en cada medio. */
+  drinks: {
+    total: number
+    units: number
+    byDrink: { drinkName: string; units: number; total: number }[]
+    /** Cada venta, primero las más nuevas. */
+    items: DrinkSale[]
+  }
 }
 
 export type Payer = {

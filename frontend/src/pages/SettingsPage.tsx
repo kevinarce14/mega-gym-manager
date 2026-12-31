@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import type { Settings } from '../api/settings'
+import { DrinkSettings } from '../components/DrinkSettings'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { MessageSettings } from '../components/MessageSettings'
 import { PasswordSettings } from '../components/PasswordSettings'
@@ -12,6 +13,7 @@ import { useSettings } from '../lib/useSettings'
 
 const SECTIONS = [
   { key: 'precios', label: 'Precios' },
+  { key: 'bebidas', label: 'Bebidas' },
   { key: 'mensajes', label: 'Mensajes' },
 ]
 
@@ -41,6 +43,7 @@ export function SettingsPage() {
       />
       <div className="mt-3">
         {selected === 'precios' && <PriceSettings />}
+        {selected === 'bebidas' && <DrinkSettings />}
         {selected === 'mensajes' && (
           <WithSettings>{(settings) => <MessageSettings settings={settings} />}</WithSettings>
         )}
