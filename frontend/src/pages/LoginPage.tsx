@@ -122,8 +122,7 @@ function DemoIntro() {
         por WhatsApp. Los 50 socios son inventados.
       </p>
       <div className="rounded-xl bg-neutral-100 p-3">
-        <p>Para entrar, usá estos datos (ya están completados):</p>
-        <p className="mt-1">
+        <p>
           Usuario: <strong className="select-all">{DEMO_CREDENTIALS.username}</strong>
         </p>
         <p>
