@@ -21,6 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.megagym.daypass.DayPass;
 import com.megagym.daypass.DayPassRepository;
 import com.megagym.daypass.DayPassResponse;
+import com.megagym.drink.DrinkSale;
+import com.megagym.drink.DrinkSaleRepository;
+import com.megagym.drink.DrinkSaleResponse;
 import com.megagym.fee.MemberBilling;
 import com.megagym.fee.MemberBillingService;
 import com.megagym.fee.MemberStatus;
@@ -34,6 +37,8 @@ import com.megagym.member.MemberRepository;
 import com.megagym.member.MemberSummary;
 import com.megagym.price.PaymentMethod;
 import com.megagym.report.CashReport.DayPasses;
+import com.megagym.report.CashReport.DrinkSales;
+import com.megagym.report.CashReport.DrinkTotal;
 import com.megagym.report.CashReport.MethodTotal;
 import com.megagym.report.CashReport.Payer;
 import com.megagym.report.DebtorsReport.Debtor;
@@ -46,16 +51,18 @@ public class ReportService {
 
     private final PaymentRepository paymentRepository;
     private final DayPassRepository dayPassRepository;
+    private final DrinkSaleRepository drinkSaleRepository;
     private final MemberRepository memberRepository;
     private final MemberDeactivationRepository deactivationRepository;
     private final MemberBillingService billingService;
     private final Clock clock;
 
     public ReportService(PaymentRepository paymentRepository, DayPassRepository dayPassRepository,
-            MemberRepository memberRepository, MemberDeactivationRepository deactivationRepository,
+            DrinkSaleRepository drinkSaleRepository, MemberRepository memberRepository, MemberDeactivationRepository deactivationRepository,
             MemberBillingService billingService, Clock clock) {
         this.paymentRepository = paymentRepository;
         this.dayPassRepository = dayPassRepository;
+        this.drinkSaleRepository = drinkSaleRepository;
         this.memberRepository = memberRepository;
         this.deactivationRepository = deactivationRepository;
         this.billingService = billingService;
@@ -66,10 +73,14 @@ public class ReportService {
         YearMonth month = orCurrent(requested);
         List<DayPass> dayPasses = dayPassRepository
                 .findByVoidedFalseAndPaidAtBetweenOrderByPaidAtAscIdAsc(month.atDay(1), month.atEndOfMonth());
-        // Cada pago por día entra como un total de un solo pago, y se suma al de las cuotas del mismo medio.
-        Map<PaymentMethod, PaymentMethodTotal> totals = Stream.concat(
+        List<DrinkSale> drinkSales = drinkSaleRepository
+                .findByVoidedFalseAndSoldAtBetweenOrderBySoldAtDescIdDesc(month.atDay(1), month.atEndOfMonth());
+        // Cada pago por día y cada venta entra como un total de un solo pago, y se suma al de las cuotas del mismo medio.
+        Map<PaymentMethod, PaymentMethodTotal> totals = Stream.of(
                         paymentRepository.totalsByMethod(month.atDay(1), month.atEndOfMonth()).stream(),
-                        dayPasses.stream().map(pass -> new PaymentMethodTotal(pass.getPaymentMethod(), pass.getAmount(), 1)))
+                        dayPasses.stream().map(pass -> new PaymentMethodTotal(pass.getPaymentMethod(), pass.getAmount(), 1)),
+                        drinkSales.stream().map(sale -> new PaymentMethodTotal(sale.getPaymentMethod(), sale.getAmount(), 1)))
+                .flatMap(Function.identity())
                 .collect(Collectors.toMap(PaymentMethodTotal::paymentMethod, Function.identity(), PaymentMethodTotal::plus));
 
         List<MethodTotal> byMethod = Arrays.stream(PaymentMethod.values())
@@ -84,7 +95,23 @@ public class ReportService {
                 payers(month),
                 new DayPasses(
                         dayPasses.stream().map(DayPass::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add),
-                        dayPasses.stream().map(DayPassResponse::from).toList()));
+                        dayPasses.stream().map(DayPassResponse::from).toList()),
+                drinks(drinkSales));
+    }
+
+    private static DrinkSales drinks(List<DrinkSale> sales) {
+        List<DrinkTotal> byDrink = sales.stream()
+                .collect(Collectors.toMap(DrinkSale::getDrinkName,
+                        sale -> new DrinkTotal(sale.getDrinkName(), sale.getQuantity(), sale.getAmount()),
+                        DrinkTotal::plus))
+                .values().stream()
+                .sorted(Comparator.comparing(DrinkTotal::units).reversed().thenComparing(DrinkTotal::drinkName))
+                .toList();
+        return new DrinkSales(
+                byDrink.stream().map(DrinkTotal::total).reduce(BigDecimal.ZERO, BigDecimal::add),
+                byDrink.stream().mapToInt(DrinkTotal::units).sum(),
+                byDrink,
+                sales.stream().map(DrinkSaleResponse::from).toList());
     }
 
     /** Un socio que pagó en varias partes (o varios meses juntos) ocupa una sola fila, con la suma. */

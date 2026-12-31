@@ -77,7 +77,7 @@ test('a principio de mes la caja se abre en el mes anterior, y se puede pasar al
   const login = fetchMock.getMockImplementation()!
   fetchMock.mockImplementation(async (url, init) =>
     String(url).includes('/cash')
-      ? Response.json({ month: String(url).slice(-7), total: 0, payments: 0, byMethod: [], payers: [], dayPasses: { total: 0, items: [] } })
+      ? Response.json({ month: String(url).slice(-7), total: 0, payments: 0, byMethod: [], payers: [], dayPasses: { total: 0, items: [] }, drinks: { total: 0, units: 0, byDrink: [], items: [] } })
       : login(url, init),
   )
   renderApp('/reportes')

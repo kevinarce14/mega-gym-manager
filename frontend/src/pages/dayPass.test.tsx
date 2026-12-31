@@ -42,7 +42,7 @@ afterEach(cleanup)
 
 test('desde el inicio se cobra un día sin pedir datos de la persona', async () => {
   renderApp('/')
-  await userEvent.click(screen.getByRole('link', { name: 'Cobrar un día suelto' }))
+  await userEvent.click(screen.getByRole('link', { name: 'Día suelto' }))
   await screen.findByDisplayValue('10.000')
   expect(screen.getAllByRole('textbox')).toHaveLength(1) // solo el monto
 

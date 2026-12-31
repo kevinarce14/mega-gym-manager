@@ -1,20 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { createDayPass, fetchDayPassPrice, type DayPass } from '../api/dayPasses'
 import type { PaymentMethod } from '../api/fees'
 import { BackLink } from '../components/BackLink'
 import { Button } from '../components/Button'
+import { ChargeRegistered } from '../components/ChargeRegistered'
 import { PaymentError } from '../components/PaymentError'
 import { PaymentMethodField } from '../components/PaymentMethodField'
 import { TextField } from '../components/TextField'
-import { formatAmount, formatMoney, parseMoney } from '../lib/format'
+import { formatAmount, parseMoney } from '../lib/format'
 
 /** Cobrar un día suelto: solo la plata, sin preguntar quién es. */
 export function DayPassPage() {
   const [registered, setRegistered] = useState<DayPass>()
 
-  if (registered) return <DayPassRegistered dayPass={registered} onAnother={() => setRegistered(undefined)} />
+  if (registered) {
+    return (
+      <ChargeRegistered
+        title="Día registrado"
+        amount={registered.amount}
+        detail={registered.paymentMethodLabel}
+        anotherLabel="Cobrar otro día"
+        onAnother={() => setRegistered(undefined)}
+      />
+    )
+  }
 
   return (
     <>
@@ -85,38 +95,5 @@ function DayPassForm({ onRegistered }: { onRegistered: (dayPass: DayPass) => voi
         {mutation.isPending ? 'Registrando…' : 'Registrar'}
       </Button>
     </form>
-  )
-}
-
-function DayPassRegistered({ dayPass, onAnother }: { dayPass: DayPass; onAnother: () => void }) {
-  return (
-    <section className="rounded-2xl bg-white p-6 text-center text-neutral-900">
-      <p
-        aria-hidden
-        className="mx-auto flex size-16 items-center justify-center rounded-full bg-status-active text-3xl font-bold text-brand-black"
-      >
-        ✓
-      </p>
-      <h1 className="mt-4 text-2xl font-bold">Día registrado</h1>
-      <p className="mt-2 text-lg">
-        <strong>{formatMoney(dayPass.amount)}</strong> · {dayPass.paymentMethodLabel}
-      </p>
-      <div className="mt-6 space-y-3">
-        <Link
-          to="/"
-          replace
-          className="flex min-h-14 items-center justify-center rounded-xl bg-brand-orange text-lg font-bold text-brand-black"
-        >
-          Volver al inicio
-        </Link>
-        <button
-          type="button"
-          onClick={onAnother}
-          className="min-h-12 w-full rounded-xl border-2 border-brand-black font-bold"
-        >
-          Cobrar otro día
-        </button>
-      </div>
-    </section>
   )
 }

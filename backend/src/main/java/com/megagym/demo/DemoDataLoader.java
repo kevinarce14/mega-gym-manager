@@ -22,6 +22,9 @@ import com.megagym.daypass.DayPassPrice;
 import com.megagym.daypass.DayPassPriceRepository;
 import com.megagym.daypass.DayPassRequest;
 import com.megagym.daypass.DayPassService;
+import com.megagym.drink.DrinkResponse;
+import com.megagym.drink.DrinkSaleRequest;
+import com.megagym.drink.DrinkService;
 import com.megagym.fee.FeeRequest;
 import com.megagym.fee.FeeResponse;
 import com.megagym.fee.FeeService;
@@ -69,6 +72,7 @@ public class DemoDataLoader {
     private final PhotoConsentService consentService;
     private final PriceService priceService;
     private final DayPassService dayPassService;
+    private final DrinkService drinkService;
     private final MemberRepository memberRepository;
     private final MemberDeactivationRepository deactivationRepository;
     private final PriceRepository priceRepository;
@@ -80,7 +84,7 @@ public class DemoDataLoader {
     public DemoDataLoader(DemoProperties properties, MemberService memberService, FeeService feeService,
             MemberBillingService billingService,
             MemberPhotoService photoService, PhotoConsentService consentService, PriceService priceService,
-            DayPassService dayPassService,
+            DayPassService dayPassService, DrinkService drinkService,
             MemberRepository memberRepository, MemberDeactivationRepository deactivationRepository,
             PriceRepository priceRepository, DayPassPriceRepository dayPassPriceRepository,
             ReminderLogRepository reminderRepository, EntityManager entityManager, Clock clock) {
@@ -92,6 +96,7 @@ public class DemoDataLoader {
         this.consentService = consentService;
         this.priceService = priceService;
         this.dayPassService = dayPassService;
+        this.drinkService = drinkService;
         this.memberRepository = memberRepository;
         this.deactivationRepository = deactivationRepository;
         this.priceRepository = priceRepository;
@@ -110,6 +115,7 @@ public class DemoDataLoader {
         LocalDate today = LocalDate.now(clock);
         loadPrices(today);
         loadDayPasses(today);
+        loadDrinkSales(today);
         for (int i = 0; i < DemoMembers.ALL.size(); i++) {
             load(DemoMembers.ALL.get(i), i + 1, today);
             // Hibernate revisa si cambió algo de todo lo que tiene en memoria antes de cada consulta. Guardar
@@ -137,6 +143,19 @@ public class DemoDataLoader {
         dayPassService.create(new DayPassRequest(PaymentMethod.CASH, null, today.minusDays(24)));
         dayPassService.create(new DayPassRequest(PaymentMethod.MERCADO_PAGO, null, today.minusDays(11)));
         dayPassService.create(new DayPassRequest(PaymentMethod.CASH, null, today.minusDays(2)));
+    }
+
+    /** Una venta cada dos días, durante los últimos dos meses, alternando las bebidas de la lista. */
+    private void loadDrinkSales(LocalDate today) {
+        List<DrinkResponse> drinks = drinkService.list();
+        for (int i = 0; i < 30; i++) {
+            PaymentMethod method = i % 4 == 3 ? PaymentMethod.MERCADO_PAGO : PaymentMethod.CASH;
+            LocalDate soldAt = today.minusDays(i * 2L);
+            boolean other = i % 10 == 9;
+            drinkService.sell(other
+                    ? new DrinkSaleRequest(method, null, null, BigDecimal.valueOf(2_800), soldAt)
+                    : new DrinkSaleRequest(method, drinks.get(i % drinks.size()).id(), i % 5 == 4 ? 2 : 1, null, soldAt));
+        }
     }
 
     private void savePrices(int cash, int other, LocalDate validFrom) {

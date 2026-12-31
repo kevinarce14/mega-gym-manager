@@ -26,13 +26,19 @@ export function HomePage() {
       >
         Registrar pago
       </Link>
-      {/* Es poco frecuente: va chico, para no competir con el botón principal. */}
-      <div className="mt-1 text-center">
+      {/* Son menos frecuentes: van chicos, para no competir con el botón principal. */}
+      <div className="mt-1 flex justify-center gap-6">
         <Link
           to="/pagos/dia"
           className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-neutral-300 underline"
         >
-          Cobrar un día suelto
+          Día suelto
+        </Link>
+        <Link
+          to="/pagos/bebida"
+          className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-neutral-300 underline"
+        >
+          Bebida
         </Link>
       </div>
       <div className="mt-4">
