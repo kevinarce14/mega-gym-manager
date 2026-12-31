@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.megagym.TestcontainersConfiguration;
 import com.megagym.daypass.DayPass;
 import com.megagym.daypass.DayPassRepository;
+import com.megagym.drink.DrinkSale;
+import com.megagym.drink.DrinkSaleRepository;
 import com.megagym.fee.Fee;
 import com.megagym.fee.FeePeriod;
 import com.megagym.fee.FeeRepository;
@@ -59,6 +61,9 @@ class ReportApiTest {
 
     @Autowired
     private DayPassRepository dayPassRepository;
+
+    @Autowired
+    private DrinkSaleRepository drinkSaleRepository;
 
     @Autowired
     private Clock clock;
@@ -160,6 +165,34 @@ class ReportApiTest {
                     { "paidAt": "2030-05-31", "amount": 10000.00, "paymentMethodLabel": "Transferencia" } ] } }
                 """);
         assertThat(result).bodyJson().extractingPath("$.payers.length()").isEqualTo(1);
+    }
+
+    private DrinkSale drinkSale(String name, int quantity, String amount, PaymentMethod method, LocalDate soldAt) {
+        return drinkSaleRepository.save(new DrinkSale(name, quantity, new BigDecimal(amount), method, soldAt));
+    }
+
+    @Test
+    void laCajaSumaLasBebidasYLasAgrupa() {
+        dayPassRepository.save(new DayPass(PaymentMethod.CASH, new BigDecimal("10000.00"), MAY_1));
+        drinkSale("Agua chica", 1, "2000.00", PaymentMethod.CASH, MAY_1);
+        drinkSale("Powerade", 1, "3500.00", PaymentMethod.TRANSFER, MAY_1);
+        drinkSale("Agua chica", 2, "4400.00", PaymentMethod.CASH, MAY_31); // ya con otro precio
+        drinkSale("Agua chica", 1, "2000.00", PaymentMethod.CASH, MAY_1.minusDays(1)); // abril
+        drinkSale("Agua chica", 1, "2000.00", PaymentMethod.CASH, MAY_31.plusDays(1)); // junio
+        drinkSale("Agua chica", 1, "2000.00", PaymentMethod.CASH, MAY_1).voidWith("Error");
+
+        assertThat(get("/api/reports/cash?month=2030-05")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                { "total": 19900.00, "payments": 4, "byMethod": [
+                    { "paymentMethod": "CASH", "total": 16400.00, "payments": 3 },
+                    { "paymentMethod": "MERCADO_PAGO", "total": 0, "payments": 0 },
+                    { "paymentMethod": "TRANSFER", "total": 3500.00, "payments": 1 } ],
+                  "drinks": { "total": 9900.00, "units": 4,
+                    "byDrink": [ { "drinkName": "Agua chica", "units": 3, "total": 6400.00 },
+                                 { "drinkName": "Powerade", "units": 1, "total": 3500.00 } ],
+                    "items": [ { "soldAt": "2030-05-31", "quantity": 2 },
+                               { "soldAt": "2030-05-01", "drinkName": "Powerade" },
+                               { "soldAt": "2030-05-01", "drinkName": "Agua chica" } ] } }
+                """);
     }
 
     @Test

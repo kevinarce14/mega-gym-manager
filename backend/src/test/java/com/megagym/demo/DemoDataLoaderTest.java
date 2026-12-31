@@ -118,10 +118,12 @@ class DemoDataLoaderTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM payments WHERE paid_at > ?", Long.class, today)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM payments WHERE voided", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM day_passes WHERE paid_at <= ?", Long.class, today)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM drink_sales WHERE sold_at <= ?", Long.class, today)).isEqualTo(30);
         CashReport cash = reportService.cash(YearMonth.from(today));
         assertThat(cash.total()).isPositive();
         assertThat(cash.payers().stream().map(CashReport.Payer::total).reduce(BigDecimal.ZERO, BigDecimal::add)
-                .add(cash.dayPasses().total()))
+                .add(cash.dayPasses().total())
+                .add(cash.drinks().total()))
                 .isEqualByComparingTo(cash.total());
     }
 

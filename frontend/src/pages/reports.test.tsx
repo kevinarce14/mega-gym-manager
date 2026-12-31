@@ -21,6 +21,8 @@ const payer = (memberId: number, changes = {}) => ({
 })
 let payers: ReturnType<typeof payer>[]
 let dayPasses: { total: number; items: object[] }
+const noDrinks = { total: 0, units: 0, byDrink: [] as object[], items: [] as object[] }
+let drinks: typeof noDrinks
 
 const cash = (month: string) => ({
   month,
@@ -33,6 +35,7 @@ const cash = (month: string) => ({
   ],
   payers: month === previous ? [] : payers,
   dayPasses,
+  drinks,
 })
 
 const debtor = (id: number, lastName: string, daysOverdue: number | null, balance: number) => ({
@@ -61,6 +64,7 @@ let debtors: ReturnType<typeof debtor>[]
 beforeEach(() => {
   payers = []
   dayPasses = { total: 0, items: [] }
+  drinks = noDrinks
   debtors = [debtor(1, 'Gómez', 12, 35000), debtor(2, 'Pérez', null, 0), debtor(3, 'Sosa', 0, 5000)]
   vi.stubGlobal('fetch', fetchMock)
   fetchMock.mockReset()
@@ -138,11 +142,39 @@ test('los días sueltos se cuentan aparte y se pueden anular', async () => {
   expect(JSON.parse(init?.body as string)).toEqual({ reason: 'Repetido' })
 })
 
-test('sin días sueltos en el mes no se muestra la sección', async () => {
+test('las bebidas se resumen por tipo, con las últimas ventas para poder anularlas', async () => {
+  const items = Array.from({ length: 7 }, (_, index) => ({
+    id: 20 - index,
+    soldAt: '2026-12-09',
+    drinkName: 'Agua chica',
+    quantity: index === 0 ? 2 : 1,
+    amount: index === 0 ? 4000 : 2000,
+    paymentMethodLabel: 'Efectivo',
+  }))
+  drinks = { total: 16000, units: 8, byDrink: [{ drinkName: 'Agua chica', units: 8, total: 16000 }], items }
+  renderApp('/reportes')
+
+  const section = within(await screen.findByRole('region', { name: 'Bebidas' }))
+  await userEvent.click(section.getByText(/^Bebidas: 8 · \$\s16\.000$/))
+  expect(section.getByRole('list', { name: 'Por bebida' }).textContent).toMatch(/^8 × Agua chica\$\s16\.000$/)
+  const sales = within(section.getByRole('list', { name: 'Ventas' }))
+  expect(sales.getAllByRole('listitem')).toHaveLength(5)
+  await userEvent.click(section.getByRole('button', { name: 'Ver las 7 ventas' }))
+  expect(sales.getAllByRole('listitem')).toHaveLength(7)
+
+  await userEvent.click(sales.getByRole('button', { name: 'Anular 2 × Agua chica del 09/12/2026' }))
+  await userEvent.type(sales.getByLabelText('Motivo de la anulación'), 'Era una')
+  await userEvent.click(sales.getByRole('button', { name: 'Anular pago' }))
+  const post = fetchMock.mock.calls.find(([, options]) => options?.method === 'POST')!
+  expect(post[0]).toBe('/api/drink-sales/20/void')
+})
+
+test('sin días sueltos ni bebidas en el mes no se muestran sus secciones', async () => {
   renderApp('/reportes')
 
   await screen.findByRole('region', { name: 'Caja del mes' })
   expect(screen.queryByRole('region', { name: 'Días sueltos' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Bebidas' })).toBeNull()
 })
 
 test('si pagaron muchos muestra los primeros 10 y permite ver todos', async () => {

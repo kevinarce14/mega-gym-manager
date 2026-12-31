@@ -5,6 +5,7 @@ import { fetchCashReport, fetchDebtorsReport, fetchMembersMovement } from '../ap
 import { CashReportView } from '../components/CashReportView'
 import { DayPassesList } from '../components/DayPassesList'
 import { DebtorsReportView } from '../components/DebtorsReportView'
+import { DrinkSalesList } from '../components/DrinkSalesList'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { MembersMovementView } from '../components/MembersMovementView'
 import { MonthPicker } from '../components/MonthPicker'
@@ -59,6 +60,7 @@ function CashSection({ month }: { month: string }) {
         <>
           <CashReportView report={report} />
           {report.dayPasses.items.length > 0 && <DayPassesList dayPasses={report.dayPasses} />}
+          {report.drinks.items.length > 0 && <DrinkSalesList key={`drinks-${report.month}`} drinks={report.drinks} />}
           {/* key: al cambiar de mes, la lista vuelve a mostrarse acortada. */}
           {report.payers.length > 0 && <PayersList key={report.month} month={report.month} payers={report.payers} />}
         </>
