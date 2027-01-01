@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import com.megagym.common.exception.BusinessRuleException;
 import com.megagym.price.PaymentMethod;
+import com.megagym.user.Authored;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -29,7 +30,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "payments")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Payment {
+public class Payment extends Authored {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -32,6 +32,8 @@ export type Member = MemberSummary & {
   /** Su última decisión sobre la foto. null = todavía no se le preguntó. */
   photoConsent: PhotoConsent | null
   joinedAt: string
+  /** Quién lo registró. null = es anterior a que se guardara este dato. */
+  registeredBy: string | null
 }
 
 export type MemberFilters = {

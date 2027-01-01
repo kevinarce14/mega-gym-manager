@@ -32,7 +32,7 @@ import com.megagym.TestcontainersConfiguration;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class ConsentLinkApiTest {
 
     private static int nextDni = 45_000_000;

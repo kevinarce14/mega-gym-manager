@@ -37,6 +37,11 @@ public class DashboardService {
         return new DashboardResponse(countMembers(), reminderService.today());
     }
 
+    /** Para los empleados: los recordatorios salen del WhatsApp del dueño, así que solo los ve él. */
+    public DashboardResponse getWithoutReminders() {
+        return new DashboardResponse(countMembers(), List.of());
+    }
+
     private MemberCounts countMembers() {
         List<Member> members = memberRepository.findByActiveTrue();
         Collection<MemberBilling> billings = billingService.of(members).values();

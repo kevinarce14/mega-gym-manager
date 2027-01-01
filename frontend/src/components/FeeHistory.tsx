@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { Fee, Payment } from '../api/fees'
+import { useIsAdmin } from '../auth/useIsAdmin'
 import { formatDate, formatMoney } from '../lib/format'
 import { useFees } from '../lib/useFees'
 import { ErrorMessage } from './ErrorMessage'
+import { RegisteredBy } from './RegisteredBy'
 import { VoidPayment } from './VoidPayment'
 
 /** Cuántas cuotas se ven sin tocar "Ver todas". */
@@ -78,6 +80,7 @@ function FeeItem({ fee }: { fee: Fee }) {
 }
 
 function PaymentItem({ payment }: { payment: Payment }) {
+  const isAdmin = useIsAdmin()
   const description = `${formatDate(payment.paidAt)} · ${payment.paymentMethodLabel}`
   if (payment.voided) {
     return (
@@ -86,6 +89,7 @@ function PaymentItem({ payment }: { payment: Payment }) {
           <span>{description}</span>
           <s>{formatMoney(payment.amount)}</s>
         </p>
+        <RegisteredBy names={[payment.registeredBy]} />
         <p className="text-sm break-words">Pago anulado: {payment.voidReason}</p>
       </li>
     )
@@ -97,7 +101,8 @@ function PaymentItem({ payment }: { payment: Payment }) {
         <span>{description}</span>
         <strong>{formatMoney(payment.amount)}</strong>
       </p>
-      <VoidPayment payment={payment} />
+      <RegisteredBy names={[payment.registeredBy]} />
+      {isAdmin && <VoidPayment payment={payment} />}
     </li>
   )
 }

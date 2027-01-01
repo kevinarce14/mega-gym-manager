@@ -10,6 +10,8 @@ export type Session = {
   accessToken: string
   expiresAt: string
   username: string
+  /** Falta en las sesiones guardadas antes de que existieran los empleados. */
+  role?: 'ADMIN' | 'EMPLOYEE'
 }
 
 type SessionState = {

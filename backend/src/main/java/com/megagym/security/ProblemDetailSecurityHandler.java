@@ -21,7 +21,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * Problem Details y en español, como el resto de la API.
  *
  * - AuthenticationEntryPoint: "no sé quién sos" -> 401 (sin token, token vencido o falsificado).
- * - AccessDeniedHandler: "sé quién sos, pero no podés" -> 403 (para cuando haya roles con menos permisos).
+ * - AccessDeniedHandler: "sé quién sos, pero no podés" -> 403 (un empleado en una función del dueño).
  */
 public class ProblemDetailSecurityHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 

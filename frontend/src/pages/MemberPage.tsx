@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import type { Member } from '../api/members'
+import { useIsAdmin } from '../auth/useIsAdmin'
 import { BackLink } from '../components/BackLink'
 import { DeactivateMember } from '../components/DeactivateMember'
 import { ErrorMessage } from '../components/ErrorMessage'
@@ -30,6 +31,7 @@ export function MemberPage() {
 
 function MemberDetail({ member }: { member: Member }) {
   const { billing } = member
+  const isAdmin = useIsAdmin()
 
   return (
     <div className="space-y-4">
@@ -80,7 +82,7 @@ function MemberDetail({ member }: { member: Member }) {
         </p>
       )}
 
-      <MemberReminders memberId={member.id} />
+      {isAdmin && <MemberReminders memberId={member.id} />}
 
       <FeeHistory memberId={member.id} />
 
@@ -92,6 +94,7 @@ function MemberDetail({ member }: { member: Member }) {
           <DetailRow label="Email" value={member.email} />
           <DetailRow label="Nacimiento" value={member.birthDate && formatDate(member.birthDate)} />
           <DetailRow label="Fecha de alta" value={formatDate(member.joinedAt)} />
+          {member.registeredBy && <DetailRow label="Lo registró" value={member.registeredBy} />}
           <DetailRow label="Permiso de foto" value={consentText(member)} />
           <DetailRow label="Notas" value={member.notes} />
         </dl>
@@ -109,7 +112,7 @@ function MemberDetail({ member }: { member: Member }) {
         </Link>
       </section>
 
-      <DeactivateMember member={member} />
+      {isAdmin && <DeactivateMember member={member} />}
     </div>
   )
 }

@@ -24,6 +24,8 @@ public record MemberResponse(
         boolean active,
         boolean incomplete,
         MemberBilling billing,
+        @Schema(description = "Quién lo registró; null si es anterior a que se guardara este dato")
+        String registeredBy,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -43,6 +45,7 @@ public record MemberResponse(
                 member.isActive(),
                 member.isIncomplete(),
                 billing,
+                member.registeredBy(),
                 member.getCreatedAt(),
                 member.getUpdatedAt());
     }

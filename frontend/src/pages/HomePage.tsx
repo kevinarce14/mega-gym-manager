@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { fetchDashboard } from '../api/dashboard'
+import { useIsAdmin } from '../auth/useIsAdmin'
 import { useSession } from '../auth/useSession'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { MemberCounters } from '../components/MemberCounters'
@@ -9,6 +10,7 @@ import { capitalize } from '../lib/format'
 
 export function HomePage() {
   const { session } = useSession()
+  const isAdmin = useIsAdmin()
   const dashboardQuery = useQuery({
     // Empieza con "members" para que se actualice junto con los socios al registrar o anular un pago.
     queryKey: ['members', 'dashboard'],
@@ -49,7 +51,8 @@ export function HomePage() {
         {dashboardQuery.data && (
           <>
             <MemberCounters counts={dashboardQuery.data.members} />
-            <TodayReminders reminders={dashboardQuery.data.reminders} />
+            {/* Salen del WhatsApp del dueño: los empleados no los ven. */}
+            {isAdmin && <TodayReminders reminders={dashboardQuery.data.reminders} />}
           </>
         )}
       </div>

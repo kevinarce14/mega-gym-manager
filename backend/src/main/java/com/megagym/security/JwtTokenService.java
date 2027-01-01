@@ -30,7 +30,10 @@ public class JwtTokenService {
     /** Quién emite los tokens. SecurityConfig rechaza los que traen otro "iss". */
     public static final String ISSUER = "mega-gym";
 
-    /** Nombre del claim con los roles, sin el prefijo ROLE_: ["ADMIN"]. */
+    /**
+     * Nombre del claim con los roles, sin el prefijo ROLE_: ["ADMIN"]. Es informativo: los permisos se
+     * deciden con el rol que tiene el usuario en la base (ver ActiveUserConverter).
+     */
     public static final String ROLES_CLAIM = "roles";
 
     private static final String ROLE_PREFIX = "ROLE_";

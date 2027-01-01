@@ -6,6 +6,8 @@ import java.time.LocalDate;
 
 import com.megagym.price.PaymentMethod;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /** Un pago tal como lo devuelve la API, incluidos los anulados. */
 public record PaymentResponse(
         Long id,
@@ -15,6 +17,8 @@ public record PaymentResponse(
         String paymentMethodLabel,
         boolean voided,
         String voidReason,
+        @Schema(description = "Quién lo registró; null si es anterior a que se guardara este dato")
+        String registeredBy,
         Instant createdAt) {
 
     static PaymentResponse from(Payment payment) {
@@ -26,6 +30,7 @@ public record PaymentResponse(
                 payment.getPaymentMethod().label(),
                 payment.isVoided(),
                 payment.getVoidReason(),
+                payment.registeredBy(),
                 payment.getCreatedAt());
     }
 }
