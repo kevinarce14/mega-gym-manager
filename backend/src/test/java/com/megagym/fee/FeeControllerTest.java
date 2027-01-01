@@ -49,7 +49,7 @@ class FeeControllerTest {
     private static FeeResponse partialFee() {
         LocalDate start = LocalDate.of(2027, 3, 15);
         PaymentResponse payment = new PaymentResponse(9L, start, new BigDecimal("20000.00"),
-                PaymentMethod.CASH, "Efectivo", false, null, Instant.now());
+                PaymentMethod.CASH, "Efectivo", false, null, "admin", Instant.now());
         return new FeeResponse(5L, 1L, start, start.plusMonths(1), new BigDecimal("55000.00"),
                 new BigDecimal("20000.00"), new BigDecimal("35000.00"), PaymentMethod.CASH, "Efectivo",
                 FeeStatus.PARTIAL, List.of(payment), Instant.now());

@@ -3,6 +3,7 @@ import type { Fee, Payment } from '../api/fees'
 import { formatDate, formatMoney } from '../lib/format'
 import { useFees } from '../lib/useFees'
 import { ErrorMessage } from './ErrorMessage'
+import { RegisteredBy } from './RegisteredBy'
 import { VoidPayment } from './VoidPayment'
 
 /** Cuántas cuotas se ven sin tocar "Ver todas". */
@@ -86,6 +87,7 @@ function PaymentItem({ payment }: { payment: Payment }) {
           <span>{description}</span>
           <s>{formatMoney(payment.amount)}</s>
         </p>
+        <RegisteredBy names={[payment.registeredBy]} />
         <p className="text-sm break-words">Pago anulado: {payment.voidReason}</p>
       </li>
     )
@@ -97,6 +99,7 @@ function PaymentItem({ payment }: { payment: Payment }) {
         <span>{description}</span>
         <strong>{formatMoney(payment.amount)}</strong>
       </p>
+      <RegisteredBy names={[payment.registeredBy]} />
       <VoidPayment payment={payment} />
     </li>
   )

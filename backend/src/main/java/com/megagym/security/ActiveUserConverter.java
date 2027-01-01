@@ -2,12 +2,12 @@ package com.megagym.security;
 
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 /**
  * Convierte un JWT válido en el usuario de la request. Es como el validate() de una JwtStrategy de Passport.
@@ -35,6 +35,7 @@ class ActiveUserConverter implements Converter<Jwt, AbstractAuthenticationToken>
         if (!user.isEnabled()) {
             throw new InvalidBearerTokenException("El usuario del token ya no tiene acceso.");
         }
-        return new JwtAuthenticationToken(jwt, user.getAuthorities(), user.getUsername());
+        // El "principal" es el usuario completo: de ahí sale el id para guardar quién registró cada cosa.
+        return UsernamePasswordAuthenticationToken.authenticated(user, jwt, user.getAuthorities());
     }
 }

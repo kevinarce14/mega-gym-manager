@@ -44,7 +44,7 @@ const olderFee = {
   balance: 10000,
   status: 'PARTIAL',
   payments: [
-    payment(11, 45000),
+    { ...payment(11, 45000), registeredBy: 'juan' },
     { ...payment(12, 9999), voided: true, voidReason: 'No llegó la transferencia' },
   ],
 }
@@ -86,6 +86,8 @@ test('la ficha muestra las cuotas con sus pagos, y los anulados con su motivo', 
   expect(await section.findByText('24/12/2026 al 24/01/2027')).toBeTruthy()
   expect(section.getByText(/Falta pagar/, { selector: 'li:first-child > p' }).textContent).toContain('35.000')
   expect(section.getByText('Pago anulado: No llegó la transferencia')).toBeTruthy()
+  // Solo el pago que guardó quién lo cobró muestra el nombre.
+  expect(section.getAllByText(/^Cobró:/).map((element) => element.textContent)).toEqual(['Cobró: juan'])
   // Los dos pagos vigentes se pueden anular; el ya anulado, no.
   expect(section.getAllByRole('button', { name: /^Anular el pago/ })).toHaveLength(2)
 })

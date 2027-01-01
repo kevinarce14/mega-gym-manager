@@ -59,6 +59,8 @@ public record CashReport(
             LocalDate paidAt,
             @Schema(description = "Medios de pago que usó, sin repetir", example = "[\"Efectivo\"]")
             List<String> paymentMethodLabels,
+            @Schema(description = "Quiénes le cobraron, sin repetir. Vacía si es anterior a que se guardara este dato")
+            List<String> registeredBy,
             @Schema(description = "Suma de sus pagos del mes")
             BigDecimal total,
             @Schema(description = "true = su fecha de alta es de ese mes")

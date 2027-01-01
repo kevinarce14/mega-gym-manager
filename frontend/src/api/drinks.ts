@@ -19,6 +19,8 @@ export type DrinkSale = {
   /** Total cobrado, por todas las unidades. */
   amount: number
   paymentMethodLabel: string
+  /** Quién lo registró. null = es anterior a que se guardara este dato. */
+  registeredBy: string | null
 }
 
 /** Una bebida de la lista, o "Otra" con el monto escrito a mano. */

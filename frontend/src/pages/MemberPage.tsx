@@ -92,6 +92,7 @@ function MemberDetail({ member }: { member: Member }) {
           <DetailRow label="Email" value={member.email} />
           <DetailRow label="Nacimiento" value={member.birthDate && formatDate(member.birthDate)} />
           <DetailRow label="Fecha de alta" value={formatDate(member.joinedAt)} />
+          {member.registeredBy && <DetailRow label="Lo registró" value={member.registeredBy} />}
           <DetailRow label="Permiso de foto" value={consentText(member)} />
           <DetailRow label="Notas" value={member.notes} />
         </dl>

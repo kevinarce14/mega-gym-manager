@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import com.megagym.common.exception.BusinessRuleException;
 import com.megagym.price.PaymentMethod;
+import com.megagym.user.Authored;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -26,7 +27,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "drink_sales")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class DrinkSale {
+public class DrinkSale extends Authored {
 
     /** Nombre de las ventas que no son de la lista. */
     public static final String OTHER = "Otra";

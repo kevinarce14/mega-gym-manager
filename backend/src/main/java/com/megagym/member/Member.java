@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import com.megagym.user.Authored;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -30,7 +32,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA necesita un constructor sin argumentos
-public class Member {
+public class Member extends Authored {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY) // el id lo genera PostgreSQL

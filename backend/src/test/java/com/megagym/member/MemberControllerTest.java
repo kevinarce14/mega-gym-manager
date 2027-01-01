@@ -57,7 +57,7 @@ class MemberControllerTest {
 
     private static MemberResponse response(long id) {
         return new MemberResponse(id, "Juan", "Pérez", "5491130601712", null, null, null, null,
-                false, null, LocalDate.of(2026, 12, 20), true, true, UP_TO_DATE, Instant.now(), Instant.now());
+                false, null, LocalDate.of(2026, 12, 20), true, true, UP_TO_DATE, "admin", Instant.now(), Instant.now());
     }
 
     @Test

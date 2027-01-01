@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { voidDrinkSale } from '../api/drinks'
 import type { CashReport } from '../api/reports'
 import { formatDate, formatMoney } from '../lib/format'
+import { RegisteredBy } from './RegisteredBy'
 import { VoidForm } from './VoidForm'
 
 const SHORT_LIST = 5
@@ -32,7 +33,7 @@ export function DrinkSalesList({ drinks: { total, units, byDrink, items } }: Pic
           </ul>
           <h3 className="mt-4 font-bold">Últimas ventas</h3>
           <ul aria-label="Ventas" className="divide-y divide-neutral-200">
-            {visible.map(({ id, soldAt, drinkName, quantity, amount, paymentMethodLabel }) => (
+            {visible.map(({ id, soldAt, drinkName, quantity, amount, paymentMethodLabel, registeredBy }) => (
               <li key={id} className="py-3">
                 <div className="flex justify-between gap-3">
                   <span className="min-w-0 break-words">
@@ -40,6 +41,7 @@ export function DrinkSalesList({ drinks: { total, units, byDrink, items } }: Pic
                   </span>
                   <span className="shrink-0 font-bold">{formatMoney(amount)}</span>
                 </div>
+                <RegisteredBy names={[registeredBy]} />
                 <VoidForm
                   label={`Anular ${quantity} × ${drinkName} del ${formatDate(soldAt)}`}
                   explanation="Deja de contar como cobrado en la caja."

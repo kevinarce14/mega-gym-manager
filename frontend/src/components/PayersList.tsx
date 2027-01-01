@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { Payer } from '../api/reports'
 import { formatDate, formatMoney } from '../lib/format'
 import { formatMonth } from '../lib/month'
+import { RegisteredBy } from './RegisteredBy'
 
 const SHORT_LIST = 10
 
@@ -66,6 +67,7 @@ function PayerRow({ number, payer }: { number: number; payer: Payer }) {
         <span className="block text-sm text-neutral-600">
           {formatDate(payer.paidAt).slice(0, 5)} · {payer.paymentMethodLabels.join(' y ')}
         </span>
+        <RegisteredBy names={payer.registeredBy} />
       </span>
       <span className="shrink-0 font-bold">{formatMoney(payer.total)}</span>
     </span>
