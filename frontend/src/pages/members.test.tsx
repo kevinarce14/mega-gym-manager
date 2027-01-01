@@ -19,6 +19,7 @@ const ana: Member = {
   notes: null,
   photoConsent: null,
   joinedAt: '2026-11-01',
+  registeredBy: 'juan',
 }
 
 const preview = { periodStart: '2026-12-24', periodEnd: '2027-01-24', total: 55000 }

@@ -16,6 +16,8 @@ export type Payment = {
   paymentMethodLabel: string
   voided: boolean
   voidReason: string | null
+  /** Quién lo registró. null = es anterior a que se guardara este dato. */
+  registeredBy: string | null
 }
 
 /** Una cuota (un mes) con sus pagos. */

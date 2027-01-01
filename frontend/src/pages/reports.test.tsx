@@ -106,7 +106,7 @@ test('la caja abre en el mes actual, con el total y cada medio de pago', async (
 test('la caja numera a quienes pagaron, con sus etiquetas y el enlace a la ficha', async () => {
   payers = [
     payer(1, { joinedThisMonth: true }),
-    payer(2, { paymentMethodLabels: ['Efectivo', 'Transferencia'], hasDebt: true }),
+    payer(2, { paymentMethodLabels: ['Efectivo', 'Transferencia'], registeredBy: ['juan', 'admin'], hasDebt: true }),
     payer(3, { active: false }),
   ]
   renderApp('/reportes')
@@ -115,14 +115,14 @@ test('la caja numera a quienes pagaron, con sus etiquetas y el enlace a la ficha
   expect(section.getByText('3 socios (1 nuevo)')).toBeTruthy()
   const [first, second, third] = section.getAllByRole('listitem')
   expect(first.textContent).toMatch(/^1\.Ana Apellido1Nuevo02\/12 · Efectivo.*55\.000$/)
-  expect(second.textContent).toMatch(/^2\.Ana Apellido2Con deuda02\/12 · Efectivo y Transferencia/)
+  expect(second.textContent).toMatch(/^2\.Ana Apellido2Con deuda02\/12 · Efectivo y TransferenciaCobró: juan y admin/)
   expect(within(first).getByRole('link').getAttribute('href')).toBe('/socios/1')
   expect(within(third).queryByRole('link')).toBeNull() // dado de baja: no tiene ficha
 })
 
 test('los días sueltos se cuentan aparte y se pueden anular', async () => {
   const items = [
-    { id: 7, paidAt: '2026-12-03', amount: 10000, paymentMethodLabel: 'Efectivo' },
+    { id: 7, paidAt: '2026-12-03', amount: 10000, paymentMethodLabel: 'Efectivo', registeredBy: 'juan' },
     { id: 8, paidAt: '2026-12-09', amount: 10000, paymentMethodLabel: 'Transferencia' },
   ]
   dayPasses = { total: 20000, items }
@@ -131,6 +131,7 @@ test('los días sueltos se cuentan aparte y se pueden anular', async () => {
   const section = within(await screen.findByRole('region', { name: 'Días sueltos' }))
   expect(section.getByText(/^Días sueltos: 2 · \$\s20\.000$/)).toBeTruthy()
   await userEvent.click(section.getByText(/^Días sueltos/))
+  expect(section.getAllByText(/^Cobró:/).map((element) => element.textContent)).toEqual(['Cobró: juan'])
   await userEvent.click(section.getByRole('button', { name: /del 09\/12\/2026/ }))
   await userEvent.type(section.getByLabelText('Motivo de la anulación'), 'Repetido')
   dayPasses = { total: 10000, items: items.slice(0, 1) }

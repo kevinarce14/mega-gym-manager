@@ -7,6 +7,8 @@ export type DayPass = {
   paidAt: string
   amount: number
   paymentMethodLabel: string
+  /** Quién lo registró. null = es anterior a que se guardara este dato. */
+  registeredBy: string | null
 }
 
 /** Vale lo mismo con cualquier medio de pago. */

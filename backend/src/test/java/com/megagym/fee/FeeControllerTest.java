@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -32,11 +33,15 @@ import com.megagym.price.PaymentMethod;
 /** Capa web de cuotas y pagos: rutas, códigos HTTP y validaciones, con el service simulado. */
 @WebMvcTest(FeeController.class)
 @Import(SecurityConfig.class) // @WebMvcTest no carga las @Configuration: sin esto aplica la seguridad por defecto de Spring Boot
-@WithMockUser // las requests llegan como un usuario logueado (sin pasar por el JWT)
+@WithMockUser(roles = "ADMIN") // las requests llegan como un usuario logueado (sin pasar por el JWT)
 class FeeControllerTest {
 
     @Autowired
     private MockMvcTester mvc;
+
+    /** Lo pide SecurityConfig para revisar que el usuario del token siga activo. */
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @MockitoBean
     private FeeService feeService;
@@ -44,7 +49,7 @@ class FeeControllerTest {
     private static FeeResponse partialFee() {
         LocalDate start = LocalDate.of(2027, 3, 15);
         PaymentResponse payment = new PaymentResponse(9L, start, new BigDecimal("20000.00"),
-                PaymentMethod.CASH, "Efectivo", false, null, Instant.now());
+                PaymentMethod.CASH, "Efectivo", false, null, "admin", Instant.now());
         return new FeeResponse(5L, 1L, start, start.plusMonths(1), new BigDecimal("55000.00"),
                 new BigDecimal("20000.00"), new BigDecimal("35000.00"), PaymentMethod.CASH, "Efectivo",
                 FeeStatus.PARTIAL, List.of(payment), Instant.now());

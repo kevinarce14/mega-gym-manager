@@ -2,6 +2,8 @@ package com.megagym.auth;
 
 import java.time.Instant;
 
+import com.megagym.user.Role;
+
 /**
  * Respuesta de un login correcto.
  *
@@ -9,6 +11,7 @@ import java.time.Instant;
  * @param tokenType   siempre "Bearer"
  * @param expiresAt   cuándo vence la sesión (después hay que volver a iniciar sesión)
  * @param username    usuario que inició sesión
+ * @param role        su rol: el frontend lo usa para no mostrar lo que no puede usar
  */
-public record LoginResponse(String accessToken, String tokenType, Instant expiresAt, String username) {
+public record LoginResponse(String accessToken, String tokenType, Instant expiresAt, String username, Role role) {
 }

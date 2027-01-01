@@ -37,6 +37,8 @@ export type Payer = {
   active: boolean
   paidAt: string
   paymentMethodLabels: string[]
+  /** Quiénes le cobraron. Vacía si es anterior a que se guardara este dato. */
+  registeredBy: string[]
   total: number
   joinedThisMonth: boolean
   hasDebt: boolean

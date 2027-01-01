@@ -22,7 +22,7 @@ import com.megagym.TestcontainersConfiguration;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 @Transactional
 class SettingsApiTest {
 

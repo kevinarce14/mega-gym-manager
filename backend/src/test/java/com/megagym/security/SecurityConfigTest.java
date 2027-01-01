@@ -9,11 +9,15 @@ import java.util.List;
 
 import javax.crypto.spec.SecretKeySpec;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -38,6 +42,10 @@ class SecurityConfigTest {
     @Autowired
     private MockMvcTester mvc;
 
+    /** Lo pide SecurityConfig para revisar que el usuario del token siga activo. */
+    @MockitoBean
+    private UserDetailsService userDetailsService;
+
     @Autowired
     private JwtEncoder encoder;
 
@@ -46,6 +54,15 @@ class SecurityConfigTest {
 
     @MockitoBean
     private PriceService priceService;
+
+    @BeforeEach
+    void adminExists() {
+        when(userDetailsService.loadUserByUsername("admin")).thenReturn(admin().build());
+    }
+
+    private static User.UserBuilder admin() {
+        return User.withUsername("admin").password("hash").roles("ADMIN");
+    }
 
     private static JwtClaimsSet.Builder validClaims() {
         Instant now = Instant.now();
@@ -81,6 +98,23 @@ class SecurityConfigTest {
         when(priceService.currentPrices()).thenReturn(List.of());
 
         assertThat(getPrices(sign(encoder, validClaims().build()))).hasStatusOk();
+    }
+
+    @Test
+    void elTokenDeUnUsuarioSinAccesoDevuelve401() {
+        when(userDetailsService.loadUserByUsername("admin")).thenReturn(admin().disabled(true).build());
+
+        var result = getPrices(sign(encoder, validClaims().build()));
+
+        assertThat(result).hasStatus(401);
+        assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Sesión vencida");
+    }
+
+    @Test
+    void elTokenDeUnUsuarioQueNoExisteDevuelve401() {
+        when(userDetailsService.loadUserByUsername("admin")).thenThrow(new UsernameNotFoundException("No existe"));
+
+        assertThat(getPrices(sign(encoder, validClaims().build()))).hasStatus(401);
     }
 
     @Test

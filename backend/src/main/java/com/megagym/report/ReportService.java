@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -192,6 +193,7 @@ public class ReportService {
         return new Payer(member.getId(), member.getFirstName(), member.getLastName(), member.isActive(),
                 payments.getFirst().getPaidAt(),
                 payments.stream().map(payment -> payment.getPaymentMethod().label()).distinct().toList(),
+                payments.stream().map(Payment::registeredBy).filter(Objects::nonNull).distinct().toList(),
                 payments.stream().map(Payment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add),
                 YearMonth.from(member.getJoinedAt()).equals(month),
                 billing.hasDebt());

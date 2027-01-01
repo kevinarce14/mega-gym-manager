@@ -18,6 +18,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
@@ -34,11 +35,15 @@ import com.megagym.fee.MemberStatus;
  */
 @WebMvcTest(MemberController.class)
 @Import(SecurityConfig.class) // @WebMvcTest no carga las @Configuration: sin esto aplica la seguridad por defecto de Spring Boot
-@WithMockUser // las requests llegan como un usuario logueado (sin pasar por el JWT)
+@WithMockUser(roles = "ADMIN") // las requests llegan como un usuario logueado (sin pasar por el JWT)
 class MemberControllerTest {
 
     @Autowired
     private MockMvcTester mvc;
+
+    /** Lo pide SecurityConfig para revisar que el usuario del token siga activo. */
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @MockitoBean
     private MemberService memberService;
@@ -52,7 +57,7 @@ class MemberControllerTest {
 
     private static MemberResponse response(long id) {
         return new MemberResponse(id, "Juan", "Pérez", "5491130601712", null, null, null, null,
-                false, null, LocalDate.of(2026, 12, 20), true, true, UP_TO_DATE, Instant.now(), Instant.now());
+                false, null, LocalDate.of(2026, 12, 20), true, true, UP_TO_DATE, "admin", Instant.now(), Instant.now());
     }
 
     @Test

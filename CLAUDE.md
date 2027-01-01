@@ -147,7 +147,8 @@ Los umbrales (3 días, 2 meses) son configurables, pero los cambia Kevin (ver Co
 - Suma a la caja del mes y se ve aparte, en una línea: "Bebidas: 23 · $68.500". Al tocarla: cuánto de cada una y las ventas, que se pueden anular con motivo.
 - **No hay control de stock ni de ganancia**: lo que muestra la caja es lo cobrado.
 
-### 5.9 Empleados (planificado)
+### 5.9 Empleados
+- **Hecho:** rol `EMPLOYEE`, permisos, corte del acceso y quién registró cada cosa. **Falta:** el alta con QR y la pantalla de empleados (etapa 5.3).
 - César tiene 2 empleados que cobran, y pueden cambiar o ser más. Cada uno usa **su propio celular** y entra **solo con Google**, sin contraseña.
 - **Los administra César**, no Kevin: tiene que poder quitar un acceso en el momento. Qué puede hacer cada rol se define en el código, y desde la app no se puede crear otro `ADMIN`.
 - **Alta con QR** (Configuración → Empleados):
@@ -169,7 +170,7 @@ Los umbrales (3 días, 2 meses) son configurables, pero los cambia Kevin (ver Co
 - **Recordatorios solo para César:** con `wa.me` saldrían del WhatsApp personal del empleado, no del suyo.
 - **Anular es solo de César** (él está de acuerdo, igual que con las bajas): si no, alguien podría cobrar en efectivo, anular el pago y quedarse con la plata.
 - **Quién registró cada cosa:** cada pago, día suelto, venta de bebida y alta de socio guarda el usuario. César lo ve en la caja y en la ficha ("Cobró: Juan"). Los registros anteriores quedan sin usuario.
-- **Los permisos se controlan en el backend** (403), no solo ocultando botones. Regla segura: lo que no esté habilitado expresamente para `EMPLOYEE` es solo de `ADMIN`. Cubrirlo con tests por endpoint.
+- **Los permisos se controlan en el backend** (403), no solo ocultando botones. Regla segura: lo que no esté habilitado expresamente para `EMPLOYEE` es solo de `ADMIN`. Un endpoint nuevo para empleados se habilita en `SecurityConfig` y se suma a la lista de `RolePermissionsTest`. En el frontend, `useIsAdmin()` y `AdminRoute`.
 
 ## 6. Arquitectura y tecnologías
 
@@ -230,13 +231,13 @@ mega-gym/
 - **settings** (una sola fila): nombre del gimnasio, umbrales (días "por vencer", meses para "inactivo", y desde y hasta cuándo se sugiere cada recordatorio) y plantillas de mensajes.
 - **users**: `id`, `username`, `password_hash` (BCrypt), `role`, `active` . Un solo admin, creado al iniciar desde variables de entorno.
   - Con el login con Google se agrega `email` (único, en minúsculas) y, opcionalmente, `google_sub` (el id fijo de la cuenta de Google). El email del admin vendría de `ADMIN_EMAIL`.
-  - Con los empleados (planificado, sección 5.9): rol `EMPLOYEE`, `display_name`, estado pendiente de aprobación, y `username` y `password_hash` opcionales (entran solo con Google).
+  - Con los empleados (sección 5.9): rol `EMPLOYEE`. Falta `display_name`, estado pendiente de aprobación, y `username` y `password_hash` opcionales (entran solo con Google).
 - **employee_invitations** (planificado; QR de alta): `id`, `employee_name`, `token_hash`, `expires_at` (15 min), `used_at`, `user_id`.
-- **Autoría** (planificado): `created_by` (FK a users, nullable) en `payments`, `day_passes`, `drink_sales` y `members`.
+- **Autoría:** `created_by` (FK a users, null en lo anterior) en `payments`, `day_passes`, `drink_sales` y `members`. Lo completa Spring Data (`Authored`), nunca a mano. Por ahora se muestra el `username`; con `display_name`, el nombre.
 
 ## 8. API REST (inicial)
 
-- `POST /api/auth/login` · `GET /api/auth/me` · `PUT /api/auth/password` · (planificado) `POST /api/auth/google`
+- `POST /api/auth/login` · `GET /api/auth/me` · `PUT /api/auth/password` · `POST /api/auth/google`
 - (planificado, solo `ADMIN`) `GET /api/employees` · `POST /api/employees/invitations` (código del QR) · `POST /api/employees/{id}/approve` · `DELETE /api/employees/{id}` (rechazar o quitar acceso). El empleado usa la invitación al entrar con `POST /api/auth/google`.
 - `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · `POST /api/members/{id}/reactivate` · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo` · `GET/POST /api/members/{id}/photo-consents` · `POST /api/members/{id}/consent-links` (código del QR)
 - `GET /api/photo-notice` (aviso vigente)
@@ -295,8 +296,8 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 3. **Cuotas y pagos (backend):** precios, cálculo de vencimientos, pagos parciales y adelantados, estados. **Tests unitarios fuertes** (JUnit 5 + Mockito) para todos los casos de fechas y saldos.
 4. **Seguridad:** Spring Security + JWT, usuario admin desde variables de entorno.
 5. **Frontend base:** login, layout mobile con la identidad de MEGA GYM, socios (lista, búsqueda, ficha, formulario).
-   - 5.1 **Login con Google** (rama aparte, ver "Mejoras planificadas" en la sección 4). Antes, confirmar con el dueño qué cuenta de Google usaría.
-   - 5.2 **Roles y autoría** (`feature/roles-empleados`): rol `EMPLOYEE`, permisos por endpoint, corte inmediato del acceso y quién registró cada cosa (sección 5.9).
+   - 5.1 ✔ **Login con Google** (rama aparte, ver "Mejoras planificadas" en la sección 4). Antes, confirmar con el dueño qué cuenta de Google usaría.
+   - 5.2 ✔ **Roles y autoría** (`feature/roles-empleados`): rol `EMPLOYEE`, permisos por endpoint, corte inmediato del acceso y quién registró cada cosa (sección 5.9).
    - 5.3 **Invitación por QR** (`feature/invitar-empleados`): pantalla de empleados, QR y aprobación.
 6. **Frontend pagos:** registrar pago, historial y estados con colores.
    - 6.1 **Reactivar socios** (se hace primero; backend y frontend): endpoint de reactivación y botón "Reactivar" cuando el DNI es de un socio dado de baja (ver sección 5.1).

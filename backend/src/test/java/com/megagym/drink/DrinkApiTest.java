@@ -28,7 +28,7 @@ import com.megagym.price.PaymentMethod;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 @Transactional
 class DrinkApiTest {
 

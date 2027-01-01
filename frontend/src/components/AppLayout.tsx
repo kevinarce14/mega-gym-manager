@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
 import { clearSession } from '../auth/session'
+import { useIsAdmin } from '../auth/useIsAdmin'
 import { isDemo } from '../lib/demo'
 import { useScrollToTop } from '../lib/useScrollToTop'
 import { Logo } from './Logo'
@@ -11,10 +12,11 @@ const NAV_ITEMS = [
     label: 'Socios',
     icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8m-7 10v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3.5a4 4 0 0 1 0 7M22 21v-2a5 5 0 0 0-4-4.9',
   },
-  { to: '/reportes', label: 'Reportes', icon: 'M4 20h16M7 16v-5M12 16V5M17 16V9' },
+  { to: '/reportes', label: 'Reportes', icon: 'M4 20h16M7 16v-5M12 16V5M17 16V9', adminOnly: true },
   {
     to: '/configuracion',
     label: 'Configuración',
+    adminOnly: true,
     icon: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M8 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
   },
 ]
@@ -22,6 +24,7 @@ const NAV_ITEMS = [
 /** Estructura común de las pantallas: barra superior, contenido y navegación abajo, al alcance del pulgar. */
 export function AppLayout() {
   useScrollToTop()
+  const isAdmin = useIsAdmin()
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -53,7 +56,7 @@ export function AppLayout() {
         className="sticky bottom-0 z-10 border-t border-neutral-800 bg-brand-surface pb-[env(safe-area-inset-bottom)]"
       >
         <ul className="mx-auto flex max-w-2xl">
-          {NAV_ITEMS.map((item) => (
+          {NAV_ITEMS.filter((item) => isAdmin || !item.adminOnly).map((item) => (
             <li key={item.to} className="flex-1">
               <NavLink
                 to={item.to}
