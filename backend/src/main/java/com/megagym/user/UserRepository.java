@@ -8,4 +8,9 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
 
     /** El username tiene que venir normalizado (AppUser.normalizeUsername). */
     Optional<AppUser> findByUsername(String username);
+
+    /** El email tiene que venir normalizado (AppUser.normalizeEmail). */
+    Optional<AppUser> findByEmail(String email);
+
+    Optional<AppUser> findByGoogleSub(String googleSub);
 }

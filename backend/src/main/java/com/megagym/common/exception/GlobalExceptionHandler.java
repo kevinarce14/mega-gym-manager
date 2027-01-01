@@ -27,6 +27,9 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import com.megagym.auth.GoogleAccountNotAllowedException;
+import com.megagym.auth.GoogleLoginUnavailableException;
+import com.megagym.auth.InvalidGoogleTokenException;
 import com.megagym.auth.TooManyLoginAttemptsException;
 import com.megagym.member.InactiveMemberException;
 
@@ -97,6 +100,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     public ProblemDetail handleAuthentication(AuthenticationException ex) {
         return problem(HttpStatus.UNAUTHORIZED, "No se pudo iniciar sesión", "Usuario o contraseña incorrectos.");
+    }
+
+    /** El motivo exacto queda en el log: a quien lo intenta no le sirve, y a un atacante sí. */
+    @ExceptionHandler(InvalidGoogleTokenException.class)
+    public ProblemDetail handleInvalidGoogleToken(InvalidGoogleTokenException ex) {
+        log.warn(ex.getMessage());
+        return problem(HttpStatus.UNAUTHORIZED, "No se pudo iniciar sesión",
+                "No pudimos verificar tu cuenta de Google. Probá de nuevo.");
+    }
+
+    @ExceptionHandler(GoogleAccountNotAllowedException.class)
+    public ProblemDetail handleGoogleAccountNotAllowed(GoogleAccountNotAllowedException ex) {
+        return problem(HttpStatus.FORBIDDEN, "Cuenta no habilitada", ex.getMessage());
+    }
+
+    @ExceptionHandler(GoogleLoginUnavailableException.class)
+    public ProblemDetail handleGoogleLoginUnavailable(GoogleLoginUnavailableException ex) {
+        log.warn("Inicio con Google no disponible: {}", ex.getMessage(), ex.getCause());
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Google no disponible", ex.getMessage());
     }
 
     /** 429 Too Many Requests, con el header Retry-After (segundos que faltan) que define el estándar HTTP. */

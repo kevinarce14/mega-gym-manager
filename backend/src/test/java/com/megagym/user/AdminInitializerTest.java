@@ -27,7 +27,68 @@ class AdminInitializerTest {
     private UserRepository repository;
 
     private AdminInitializer initializer(String username, String password, boolean reset) {
-        return new AdminInitializer(repository, encoder, new AdminProperties(username, password, reset));
+        return initializer(username, password, reset, "");
+    }
+
+    private AdminInitializer initializer(String username, String password, boolean reset, String email) {
+        return new AdminInitializer(repository, encoder, new AdminProperties(username, password, reset, email));
+    }
+
+    private AppUser existingAdmin(String email) {
+        AppUser existing = new AppUser("admin", "hash", Role.ADMIN);
+        existing.changeEmail(email);
+        existing.linkGoogleAccount("sub-1");
+        when(repository.count()).thenReturn(1L);
+        when(repository.findByUsername("admin")).thenReturn(Optional.of(existing));
+        return existing;
+    }
+
+    @Test
+    void creaElAdminConSuCuentaDeGoogle() {
+        when(repository.count()).thenReturn(0L);
+
+        initializer("admin", "clave-segura", false, " Duenio@Example.com ").run(null);
+
+        var captor = ArgumentCaptor.forClass(AppUser.class);
+        verify(repository).save(captor.capture());
+        assertThat(captor.getValue().getEmail()).isEqualTo("duenio@example.com");
+    }
+
+    @Test
+    void siElEmailNoCambioConservaLaCuentaVinculada() {
+        AppUser existing = existingAdmin("duenio@example.com");
+
+        initializer("admin", "clave-segura", false, "Duenio@example.com").run(null);
+
+        assertThat(existing.getGoogleSub()).isEqualTo("sub-1");
+    }
+
+    @Test
+    void alCambiarElEmailSacaLaCuentaAnterior() {
+        AppUser existing = existingAdmin("viejo@example.com");
+
+        initializer("admin", "clave-segura", false, "nuevo@example.com").run(null);
+
+        assertThat(existing.getEmail()).isEqualTo("nuevo@example.com");
+        assertThat(existing.getGoogleSub()).isNull();
+        assertThat(existing.getPasswordHash()).isEqualTo("hash");
+    }
+
+    @Test
+    void sinEmailElAdminDejaDeEntrarConGoogle() {
+        AppUser existing = existingAdmin("viejo@example.com");
+
+        initializer("admin", "clave-segura", false, "").run(null);
+
+        assertThat(existing.getEmail()).isNull();
+        assertThat(existing.getGoogleSub()).isNull();
+    }
+
+    @Test
+    void unEmailInvalidoCortaElArranque() {
+        assertThatThrownBy(() -> initializer("admin", "clave-segura", false, "no-es-un-email").run(null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ADMIN_EMAIL");
     }
 
     @Test
@@ -47,13 +108,15 @@ class AdminInitializerTest {
     }
 
     @Test
-    void siYaHayUsuariosNoCambiaNada() {
+    void siYaHayUsuariosNoCambiaLaContrasenia() {
+        AppUser existing = new AppUser("admin", "hash-actual", Role.ADMIN);
         when(repository.count()).thenReturn(1L);
+        when(repository.findByUsername("admin")).thenReturn(Optional.of(existing));
 
         initializer("admin", "clave-segura", false).run(null);
 
         verify(repository, never()).save(any());
-        verify(repository, never()).findByUsername(any());
+        assertThat(existing.getPasswordHash()).isEqualTo("hash-actual");
     }
 
     @Test

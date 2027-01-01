@@ -1,5 +1,7 @@
 package com.megagym.user;
 
+import java.util.Objects;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -20,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
  * - Si ya hay usuarios, NO toca nada: la contraseña que el dueño cambió desde Configuración se respeta
  *   aunque la variable de entorno tenga otra.
  * - Si ADMIN_RESET_PASSWORD=true, pisa la contraseña del admin con la de la variable (recuperación).
+ * - La cuenta de Google del admin es SIEMPRE la de ADMIN_EMAIL: no se edita desde la app, así que
+ *   cambiar la variable y reiniciar alcanza para habilitar otra cuenta y sacar la anterior.
  */
 @Component
 public class AdminInitializer implements ApplicationRunner {
@@ -30,6 +34,7 @@ public class AdminInitializer implements ApplicationRunner {
     // BCrypt solo usa los primeros 72 bytes; Spring Security rechaza contraseñas más largas.
     static final int MAX_PASSWORD_LENGTH = 72;
     static final int MAX_USERNAME_LENGTH = 50;
+    static final int MAX_EMAIL_LENGTH = 254;
 
     private final UserRepository repository;
     private final PasswordEncoder passwordEncoder;
@@ -56,7 +61,9 @@ public class AdminInitializer implements ApplicationRunner {
         String username = AppUser.normalizeUsername(properties.username());
 
         if (repository.count() == 0) {
-            repository.save(new AppUser(username, passwordEncoder.encode(properties.password()), Role.ADMIN));
+            AppUser admin = new AppUser(username, passwordEncoder.encode(properties.password()), Role.ADMIN);
+            admin.changeEmail(configuredEmail());
+            repository.save(admin);
             log.info("Usuario administrador \"{}\" creado.", username);
             return;
         }
@@ -71,6 +78,29 @@ public class AdminInitializer implements ApplicationRunner {
                     () -> log.warn("ADMIN_RESET_PASSWORD=true, pero no existe el usuario \"{}\". No se cambió nada.",
                             username));
         }
+        syncEmail(username);
+    }
+
+    /** Si el email no cambió no se toca nada: changeEmail() borraría el id de la cuenta ya vinculada. */
+    private void syncEmail(String username) {
+        String email = configuredEmail();
+        repository.findByUsername(username).ifPresentOrElse(
+                user -> {
+                    if (!Objects.equals(user.getEmail(), email)) {
+                        user.changeEmail(email);
+                        log.info(email == null ? "El usuario \"{}\" ya no puede entrar con Google (ADMIN_EMAIL está vacío)."
+                                : "Se actualizó la cuenta de Google de \"{}\" desde ADMIN_EMAIL.", username);
+                    }
+                },
+                () -> {
+                    if (email != null) {
+                        log.warn("ADMIN_EMAIL no se aplicó: no existe el usuario \"{}\" (ADMIN_USERNAME).", username);
+                    }
+                });
+    }
+
+    private String configuredEmail() {
+        return properties.hasEmail() ? AppUser.normalizeEmail(properties.email()) : null;
     }
 
     /** Una configuración inválida corta el arranque: mejor enterarse en el deploy que en el mostrador. */
@@ -83,6 +113,10 @@ public class AdminInitializer implements ApplicationRunner {
         if (length < MIN_PASSWORD_LENGTH || length > MAX_PASSWORD_LENGTH) {
             throw new IllegalStateException("ADMIN_PASSWORD tiene que tener entre " + MIN_PASSWORD_LENGTH
                     + " y " + MAX_PASSWORD_LENGTH + " caracteres.");
+        }
+        String email = configuredEmail();
+        if (email != null && (email.length() > MAX_EMAIL_LENGTH || !email.matches("[^@\\s]+@[^@\\s]+"))) {
+            throw new IllegalStateException("ADMIN_EMAIL no es un email válido.");
         }
     }
 }

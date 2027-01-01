@@ -51,6 +51,8 @@ Abrí `.env` y completá estos valores. Este archivo **no** se sube al repositor
 | `ADMIN_USERNAME` | El usuario para entrar a la app (por ejemplo `admin`) |
 | `ADMIN_PASSWORD` | Su contraseña, de 8 a 72 caracteres |
 | `JWT_SECRET` | La clave que firma las sesiones. Generala con el comando de abajo |
+| `GOOGLE_CLIENT_ID` | Opcional: ID de cliente de Google, para entrar con Google |
+| `ADMIN_EMAIL` | Opcional: la cuenta de Google del administrador |
 
 ```powershell
 $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
@@ -205,6 +207,7 @@ Las del backend están listadas en `render.yaml` y se cargan en Render → **Env
 
 - **`DB_URL`** usa la conexión con pooling de Neon y **`SPRING_FLYWAY_URL`** la directa (el mismo host, sin `-pooler`). Las dos van en formato `jdbc:postgresql://host/base?sslmode=require`, sin usuario ni contraseña.
 - **`CORS_ALLOWED_ORIGINS`** es la dirección de las pantallas en Render, sin barra final. Admite varias separadas por comas.
+- **`GOOGLE_CLIENT_ID`** y **`ADMIN_EMAIL`** habilitan el inicio con Google. El administrador entra solo con la cuenta de `ADMIN_EMAIL`: para cambiarla, editá la variable y reiniciá. Si falta alguna, se entra con usuario y contraseña.
 - **`ADMIN_PASSWORD`** solo se usa la primera vez. Después, la contraseña se cambia en `/configuracion?ver=clave`, y los días y estados en `/configuracion?ver=dias`. No tienen botón en la app, para que el dueño no los modifique sin querer.
 
 El frontend usa **`VITE_API_URL`**, la dirección del backend. Render la completa sola. Si cambia, hay que volver a publicar.

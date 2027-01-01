@@ -21,13 +21,15 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/auth")
-@Tag(name = "Autenticación", description = "Inicio de sesión con usuario y contraseña")
+@Tag(name = "Autenticación", description = "Inicio de sesión con usuario y contraseña o con Google")
 public class AuthController {
 
     private final AuthService authService;
+    private final GoogleLoginService googleLoginService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, GoogleLoginService googleLoginService) {
         this.authService = authService;
+        this.googleLoginService = googleLoginService;
     }
 
     @PostMapping("/login")
@@ -41,6 +43,20 @@ public class AuthController {
     @SecurityRequirements // sin candado en Swagger: es público
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/google")
+    @Operation(summary = "Iniciar sesión con Google",
+            description = "Recibe el ID token que Google le entrega al frontend y devuelve el mismo JWT que el login "
+                    + "con contraseña. Solo entran las cuentas registradas en el sistema.")
+    @ApiResponse(responseCode = "200", description = "Sesión iniciada")
+    @ApiResponse(responseCode = "400", description = "Falta la credencial de Google")
+    @ApiResponse(responseCode = "401", description = "La credencial es falsa, está vencida o es de otra aplicación")
+    @ApiResponse(responseCode = "403", description = "La cuenta de Google no está habilitada")
+    @ApiResponse(responseCode = "503", description = "El inicio con Google no está configurado o Google no responde")
+    @SecurityRequirements // sin candado en Swagger: es público
+    public LoginResponse loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
+        return googleLoginService.login(request);
     }
 
     /**
