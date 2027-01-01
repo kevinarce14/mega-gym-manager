@@ -148,7 +148,7 @@ Los umbrales (3 días, 2 meses) son configurables, pero los cambia Kevin (ver Co
 - **No hay control de stock ni de ganancia**: lo que muestra la caja es lo cobrado.
 
 ### 5.9 Empleados
-- **Hecho:** rol `EMPLOYEE`, permisos, corte del acceso y quién registró cada cosa. **Falta:** el alta con QR y la pantalla de empleados (etapa 5.3).
+- **Hecho:** rol `EMPLOYEE`, permisos, corte del acceso y quién registró cada cosa. También el backend del alta con QR. **Falta:** la pantalla de empleados y la que abre el QR (etapa 5.3).
 - César tiene 2 empleados que cobran, y pueden cambiar o ser más. Cada uno usa **su propio celular** y entra **solo con Google**, sin contraseña.
 - **Los administra César**, no Kevin: tiene que poder quitar un acceso en el momento. Qué puede hacer cada rol se define en el código, y desde la app no se puede crear otro `ADMIN`.
 - **Alta con QR** (Configuración → Empleados):
@@ -231,14 +231,14 @@ mega-gym/
 - **settings** (una sola fila): nombre del gimnasio, umbrales (días "por vencer", meses para "inactivo", y desde y hasta cuándo se sugiere cada recordatorio) y plantillas de mensajes.
 - **users**: `id`, `username`, `password_hash` (BCrypt), `role`, `active` . Un solo admin, creado al iniciar desde variables de entorno.
   - Con el login con Google se agrega `email` (único, en minúsculas) y, opcionalmente, `google_sub` (el id fijo de la cuenta de Google). El email del admin vendría de `ADMIN_EMAIL`.
-  - Con los empleados (sección 5.9): rol `EMPLOYEE`. Falta `display_name`, estado pendiente de aprobación, y `username` y `password_hash` opcionales (entran solo con Google).
-- **employee_invitations** (planificado; QR de alta): `id`, `employee_name`, `token_hash`, `expires_at` (15 min), `used_at`, `user_id`.
-- **Autoría:** `created_by` (FK a users, null en lo anterior) en `payments`, `day_passes`, `drink_sales` y `members`. Lo completa Spring Data (`Authored`), nunca a mano. Por ahora se muestra el `username`; con `display_name`, el nombre.
+  - Con los empleados (sección 5.9): rol `EMPLOYEE`. El `username` de un empleado es su email y `password_hash` es null (entra solo con Google). `display_name` es lo que se muestra; el del dueño sale de `ADMIN_NAME`. `pending` = usó la invitación y falta aprobarlo.
+- **employee_invitations** (QR de alta): `id`, `employee_name`, `token_hash`, `expires_at` (15 min), `used_at`.
+- **Autoría:** `created_by` (FK a users, null en lo anterior) en `payments`, `day_passes`, `drink_sales` y `members`. Lo completa Spring Data (`Authored`), nunca a mano.
 
 ## 8. API REST (inicial)
 
 - `POST /api/auth/login` · `GET /api/auth/me` · `PUT /api/auth/password` · `POST /api/auth/google`
-- (planificado, solo `ADMIN`) `GET /api/employees` · `POST /api/employees/invitations` (código del QR) · `POST /api/employees/{id}/approve` · `DELETE /api/employees/{id}` (rechazar o quitar acceso). El empleado usa la invitación al entrar con `POST /api/auth/google`.
+- (solo `ADMIN`) `GET /api/employees` · `POST /api/employees/invitations` (código del QR) · `POST /api/employees/{id}/approve` · `DELETE /api/employees/{id}` (rechazar o quitar acceso). **Sin login:** `GET/POST /api/public/invitations/{token}` (el empleado abre el QR y acepta con Google).
 - `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · `POST /api/members/{id}/reactivate` · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo` · `GET/POST /api/members/{id}/photo-consents` · `POST /api/members/{id}/consent-links` (código del QR)
 - `GET /api/photo-notice` (aviso vigente)
 - **Sin login:** `GET/POST /api/public/consents/{token}` (el socio lee el aviso y responde desde su teléfono)

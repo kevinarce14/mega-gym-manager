@@ -85,7 +85,7 @@ class AuthControllerTest {
     void loginCorrectoDevuelveElToken() {
         when(authService.login(any())).thenReturn(
                 new LoginResponse("token.jwt.firmado", "Bearer", Instant.parse("2026-12-24T09:00:00Z"), "admin",
-                        Role.ADMIN));
+                        "César", Role.ADMIN));
 
         var result = login("""
                 { "username": "admin", "password": "clave-segura" }

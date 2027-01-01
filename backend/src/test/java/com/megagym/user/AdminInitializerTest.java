@@ -31,7 +31,7 @@ class AdminInitializerTest {
     }
 
     private AdminInitializer initializer(String username, String password, boolean reset, String email) {
-        return new AdminInitializer(repository, encoder, new AdminProperties(username, password, reset, email));
+        return new AdminInitializer(repository, encoder, new AdminProperties(username, password, reset, email, " César "));
     }
 
     private AppUser existingAdmin(String email) {
@@ -52,6 +52,7 @@ class AdminInitializerTest {
         var captor = ArgumentCaptor.forClass(AppUser.class);
         verify(repository).save(captor.capture());
         assertThat(captor.getValue().getEmail()).isEqualTo("duenio@example.com");
+        assertThat(captor.getValue().getName()).isEqualTo("César");
     }
 
     @Test
@@ -61,6 +62,18 @@ class AdminInitializerTest {
         initializer("admin", "clave-segura", false, "Duenio@example.com").run(null);
 
         assertThat(existing.getGoogleSub()).isEqualTo("sub-1");
+        assertThat(existing.getName()).isEqualTo("César"); // el nombre sí se actualiza
+    }
+
+    @Test
+    void siElEmailEsDeUnEmpleadoArrancaIgualSinCambiarlo() {
+        AppUser existing = existingAdmin("viejo@example.com");
+        when(repository.findByEmail("juan@example.com"))
+                .thenReturn(Optional.of(AppUser.pendingEmployee("Juan", "juan@example.com", "sub-2")));
+
+        initializer("admin", "clave-segura", false, "juan@example.com").run(null);
+
+        assertThat(existing.getEmail()).isEqualTo("viejo@example.com");
     }
 
     @Test

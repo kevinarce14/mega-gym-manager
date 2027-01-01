@@ -61,7 +61,11 @@ public class AuthService {
 
         IssuedToken token = tokenService.issue(authentication);
         return new LoginResponse(token.value(), "Bearer", token.expiresAt(), authentication.getName(),
-                Role.of(authentication));
+                displayName(username), Role.of(authentication));
+    }
+
+    private String displayName(String username) {
+        return userRepository.findByUsername(username).map(AppUser::getName).orElse(username);
     }
 
     /**

@@ -1,5 +1,7 @@
 package com.megagym.user;
 
+import java.util.Objects;
+
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.userdetails.User;
 
@@ -10,7 +12,8 @@ public class AuthenticatedUser extends User {
 
     AuthenticatedUser(AppUser user) {
         // Los tres true: la cuenta, la contraseña y el bloqueo no vencen en este sistema.
-        super(user.getUsername(), user.getPasswordHash(), user.isActive(), true, true, true,
+        // Sin contraseña va un texto vacío, que no coincide con ninguna: BCrypt siempre lo rechaza.
+        super(user.getUsername(), Objects.requireNonNullElse(user.getPasswordHash(), ""), user.isActive(), true, true, true,
                 AuthorityUtils.createAuthorityList(user.getRole().authority()));
         this.id = user.getId();
     }
