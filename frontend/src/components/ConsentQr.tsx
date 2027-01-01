@@ -1,11 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
 import { createConsentLink } from '../api/consents'
 import type { Member } from '../api/members'
+import { useQrCode } from '../lib/useQrCode'
 import { Button } from './Button'
 import { QrCode } from './QrCode'
-
-const DURATION = 15 * 60 * 1000 // la misma que ConsentLinkService en el backend
 
 type ConsentQrProps = {
   member: Member
@@ -15,26 +12,9 @@ type ConsentQrProps = {
 
 /** Código para que el socio responda desde su teléfono. La pantalla que lo muestra detecta la respuesta. */
 export function ConsentQr({ member, minor, onCancel }: ConsentQrProps) {
-  const [isExpired, setIsExpired] = useState(false)
-  // Es una consulta y no una mutación para que se pida una sola vez: dos pedidos juntos se anularían entre sí.
-  const { data, error, dataUpdatedAt, refetch, isFetching } = useQuery({
-    queryKey: ['consent-link', member.id, minor],
-    queryFn: () => createConsentLink(member.id, minor),
-    staleTime: Infinity,
-    gcTime: 0, // al salir se olvida: la próxima vez se genera otro
-    retry: false,
-  })
-
-  useEffect(() => {
-    if (!data) return
-    const timer = setTimeout(() => setIsExpired(true), DURATION)
-    return () => clearTimeout(timer)
-  }, [data, dataUpdatedAt])
-
-  async function renew() {
-    await refetch()
-    setIsExpired(false)
-  }
+  const { data, error, isExpired, isFetching, renew } = useQrCode(['consent-link', member.id, minor], () =>
+    createConsentLink(member.id, minor),
+  )
 
   // El código va después del "#": el navegador no manda esa parte al servidor, así no queda en sus registros.
   const url = data && `${window.location.origin}/permiso#${data.token}`

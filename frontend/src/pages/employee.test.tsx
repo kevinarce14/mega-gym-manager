@@ -39,7 +39,8 @@ function logInAs(role?: Session['role']) {
   saveSession({
     accessToken: 'token',
     expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
-    username: 'juan',
+    username: 'juan@example.com',
+    name: 'Juan Pérez',
     role,
   })
 }
@@ -94,7 +95,7 @@ test.each(['/reportes', '/configuracion', '/configuracion?ver=clave'])(
     logInAs('EMPLOYEE')
     renderApp(path)
 
-    expect(await screen.findByRole('heading', { name: '¡Hola, Juan!' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: '¡Hola, Juan Pérez!' })).toBeTruthy()
     expect(requests().every((url) => url.endsWith('/api/dashboard'))).toBe(true)
   },
 )

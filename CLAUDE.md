@@ -27,7 +27,7 @@ Problemas concretos:
 
 ## 3. Objetivo
 
-Una **aplicación web responsive e instalable en el celular (PWA)** que use el dueño y, con permisos limitados, sus empleados (planificado, sección 5.9). Tiene que permitirle:
+Una **aplicación web responsive e instalable en el celular (PWA)** que use el dueño y, con permisos limitados, sus empleados (sección 5.9). Tiene que permitirle:
 1. Registrar socios y buscarlos rápido.
 2. Registrar pagos y que el sistema calcule solo los vencimientos y las deudas.
 3. Ver de un vistazo quién está al día, por vencer, vencido o con deuda.
@@ -148,7 +148,7 @@ Los umbrales (3 días, 2 meses) son configurables, pero los cambia Kevin (ver Co
 - **No hay control de stock ni de ganancia**: lo que muestra la caja es lo cobrado.
 
 ### 5.9 Empleados
-- **Hecho:** rol `EMPLOYEE`, permisos, corte del acceso y quién registró cada cosa. También el backend del alta con QR. **Falta:** la pantalla de empleados y la que abre el QR (etapa 5.3).
+- **Hecho:** rol `EMPLOYEE`, permisos, corte del acceso y quién registró cada cosa, y el alta con QR (Configuración → Empleados). En la demo online no se ofrece.
 - César tiene 2 empleados que cobran, y pueden cambiar o ser más. Cada uno usa **su propio celular** y entra **solo con Google**, sin contraseña.
 - **Los administra César**, no Kevin: tiene que poder quitar un acceso en el momento. Qué puede hacer cada rol se define en el código, y desde la app no se puede crear otro `ADMIN`.
 - **Alta con QR** (Configuración → Empleados):
@@ -266,7 +266,8 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 7. **Reportes:** caja del mes, pagos pendientes, altas y bajas.
 8. **Configuración:** precios (de la cuota y por día), bebidas y plantillas de WhatsApp. Los umbrales y el cambio de contraseña no tienen botón, para que el dueño no los toque: los cambia Kevin en `/configuracion?ver=dias` y `/configuracion?ver=clave`.
 
-9. **Empleados** (planificado, dentro de Configuración): lista, "Agregar empleado" con el QR, pendientes de aprobar y "Quitar acceso". El empleado ve solo Inicio (sin recordatorios), Socios y los cobros.
+9. **Empleados** (Configuración → Empleados): lista, "Agregar empleado" con el QR, pendientes de aprobar y "Quitar acceso". El empleado ve solo Inicio (sin recordatorios), Socios y los cobros.
+   - **`/empleado`** (sin login): lo que abre el empleado con el QR, con el código después del `#`. Elige su cuenta de Google y espera la aprobación.
 
 ### Identidad visual
 - Nombre: **MEGA GYM**. Logo: Kevin lo agrega en `frontend/public/`.
@@ -283,7 +284,7 @@ Documentar todo en Swagger (`/swagger-ui.html`).
   - Si cambia el texto del aviso (`photo-notice/v1.txt`), crear un archivo nuevo y subir `PhotoConsent.NOTICE_VERSION`: lo ya aceptado queda con su versión. (Mientras ningún socio real haya aceptado, se corrige la v1.)
   - El aviso termina con el texto obligatorio de la Resolución AAIP 14/2018, art. 3: no resumirlo ni cambiarlo.
   - No anotar datos de salud (lesiones, enfermedades) en las notas: son datos sensibles.
-  - **Empleados:** ven DNI, teléfonos y fotos, así que se comprometen por escrito a no compartirlos. El aviso de la foto dice "Solo se accede con usuario y contraseña": al sumar Google, corregirlo (por ejemplo, "solo accede el personal autorizado, con su cuenta").
+  - **Empleados:** ven DNI, teléfonos y fotos, así que se comprometen por escrito a no compartirlos. El aviso de la foto ya lo contempla: "Solo accede el personal autorizado del gimnasio, con su cuenta".
   - La base la inscribe el dueño en el registro de la AAIP (gratis, una sola vez).
   - Proteger el acceso: login obligatorio, contraseña con BCrypt, JWT con expiración, HTTPS en producción.
 - Secretos (contraseña de la base, clave JWT, credenciales de almacenamiento) **solo en variables de entorno**. Nunca en el repositorio. Incluir `.env.example`.
@@ -298,7 +299,7 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 5. **Frontend base:** login, layout mobile con la identidad de MEGA GYM, socios (lista, búsqueda, ficha, formulario).
    - 5.1 ✔ **Login con Google** (rama aparte, ver "Mejoras planificadas" en la sección 4). Antes, confirmar con el dueño qué cuenta de Google usaría.
    - 5.2 ✔ **Roles y autoría** (`feature/roles-empleados`): rol `EMPLOYEE`, permisos por endpoint, corte inmediato del acceso y quién registró cada cosa (sección 5.9).
-   - 5.3 **Invitación por QR** (`feature/invitar-empleados`): pantalla de empleados, QR y aprobación.
+   - 5.3 ✔ **Invitación por QR** (`feature/invitar-empleados`): pantalla de empleados, QR y aprobación.
 6. **Frontend pagos:** registrar pago, historial y estados con colores.
    - 6.1 **Reactivar socios** (se hace primero; backend y frontend): endpoint de reactivación y botón "Reactivar" cuando el DNI es de un socio dado de baja (ver sección 5.1).
    - Después de un alta o una reactivación, llevar directo a "Registrar pago".
