@@ -46,7 +46,9 @@ class RolePermissionsTest {
             "GET /api/health",
             "GET /api/health/live",
             "GET /api/public/consents/{token}",
-            "POST /api/public/consents/{token}");
+            "POST /api/public/consents/{token}",
+            "GET /api/public/invitations/{token}",
+            "POST /api/public/invitations/{token}");
 
     private static final Set<String> EMPLOYEE = Set.of(
             "GET /api/auth/me",

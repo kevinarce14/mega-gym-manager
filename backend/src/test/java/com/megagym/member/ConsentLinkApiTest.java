@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.jayway.jsonpath.JsonPath;
 import com.megagym.TestcontainersConfiguration;
+import com.megagym.common.SecretToken;
 
 /**
  * El enlace del QR con la aplicación completa. El dueño tiene sesión (@WithMockUser) y el socio no:
@@ -186,7 +187,7 @@ class ConsentLinkApiTest {
 
         String row = jdbc.queryForObject("select l::text from consent_links l where member_id = ?", String.class,
                 member.getId());
-        assertThat(row).doesNotContain(token).contains(ConsentToken.hash(token));
+        assertThat(row).doesNotContain(token).contains(SecretToken.hash(token));
     }
 
     @Test

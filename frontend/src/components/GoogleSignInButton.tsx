@@ -5,12 +5,14 @@ import { googleClientId, loadGoogle } from '../lib/googleSignIn'
 const MAX_WIDTH = 400
 
 type Props = {
-  /** Recibe el ID token: el backend lo verifica y abre la sesión. */
+  /** Recibe el ID token: el backend lo verifica. */
   onCredential: (credential: string) => void
+  /** Qué hacer si no se puede cargar. */
+  failedMessage: string
 }
 
 /** El botón lo dibuja Google (es un requisito suyo): acá solo se le da el lugar. */
-export function GoogleSignInButton({ onCredential }: Props) {
+export function GoogleSignInButton({ onCredential, failedMessage }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
   // Siempre llama al onCredential más nuevo, sin tener que volver a dibujar el botón.
@@ -45,11 +47,7 @@ export function GoogleSignInButton({ onCredential }: Props) {
   }, [])
 
   if (failed) {
-    return (
-      <p className="text-sm text-neutral-600">
-        No se pudo cargar el inicio con Google. Entrá con tu usuario y contraseña.
-      </p>
-    )
+    return <p className="text-sm text-neutral-600">{failedMessage}</p>
   }
   // Alto fijo: el formulario no salta cuando aparece el botón.
   return <div ref={containerRef} className="flex h-11 justify-center" />

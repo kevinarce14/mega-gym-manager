@@ -39,6 +39,8 @@ services:
         sync: false
       - key: ADMIN_EMAIL          # cuenta de Google del dueño
         sync: false
+      - key: ADMIN_NAME           # cómo se lo muestra: "Cobró: César"
+        sync: false
       - key: GOOGLE_CLIENT_ID     # ID de cliente de Google Cloud Console (no es secreto)
         sync: false
       # --- Responsable de los datos (aparece en el aviso que aceptan los socios) ---

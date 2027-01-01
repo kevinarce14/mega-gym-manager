@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router'
 import { ApiError } from '../api/client'
 import { answerConsent, fetchConsentPage, type ConsentPage as ConsentPageData } from '../api/consents'
 import { Button } from '../components/Button'
 import { ErrorMessage } from '../components/ErrorMessage'
-import { Logo } from '../components/Logo'
+import { GuestMessage, GuestPage } from '../components/GuestPage'
 import { NoticeText } from '../components/NoticeText'
 import { TextField } from '../components/TextField'
 
@@ -21,22 +21,17 @@ export function ConsentPage() {
   const isInvalid = !token || (pageQuery.error instanceof ApiError && pageQuery.error.status === 404)
 
   return (
-    <div className="min-h-dvh">
-      <header className="border-b-4 border-brand-orange bg-brand-black px-4 py-3">
-        <Logo className="text-2xl" />
-      </header>
-      <main className="mx-auto max-w-md px-4 py-6">
-        {isInvalid ? (
-          <Message title="Este código ya no sirve">Venció o ya se usó. Pedí otro en el mostrador.</Message>
-        ) : pageQuery.isError ? (
-          <ErrorMessage error={pageQuery.error} onRetry={() => void pageQuery.refetch()} />
-        ) : pageQuery.data ? (
-          <ConsentForm key={token} token={token} page={pageQuery.data} />
-        ) : (
-          <p className="text-neutral-400">Cargando…</p>
-        )}
-      </main>
-    </div>
+    <GuestPage>
+      {isInvalid ? (
+        <GuestMessage title="Este código ya no sirve">Venció o ya se usó. Pedí otro en el mostrador.</GuestMessage>
+      ) : pageQuery.isError ? (
+        <ErrorMessage error={pageQuery.error} onRetry={() => void pageQuery.refetch()} />
+      ) : pageQuery.data ? (
+        <ConsentForm key={token} token={token} page={pageQuery.data} />
+      ) : (
+        <p className="text-neutral-400">Cargando…</p>
+      )}
+    </GuestPage>
   )
 }
 
@@ -58,11 +53,11 @@ function ConsentForm({ token, page }: { token: string; page: ConsentPageData }) 
 
   if (mutation.isSuccess) {
     return mutation.variables ? (
-      <Message title="¡Listo, gracias!">
+      <GuestMessage title="¡Listo, gracias!">
         La fotografía se toma en el gimnasio. Ya podés cerrar esta página.
-      </Message>
+      </GuestMessage>
     ) : (
-      <Message title="Listo">No vamos a guardar ninguna foto. Ya podés cerrar esta página.</Message>
+      <GuestMessage title="Listo">No vamos a guardar ninguna foto. Ya podés cerrar esta página.</GuestMessage>
     )
   }
 
@@ -162,14 +157,5 @@ function ConsentForm({ token, page }: { token: string; page: ConsentPageData }) 
         </button>
       )}
     </form>
-  )
-}
-
-function Message({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section role="status" className="rounded-2xl bg-white p-6 text-center text-neutral-900">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <p className="mt-2 text-lg">{children}</p>
-    </section>
   )
 }

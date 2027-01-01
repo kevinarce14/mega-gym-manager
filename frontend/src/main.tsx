@@ -9,8 +9,8 @@ import { SlowServerNotice } from './components/SlowServerNotice'
 import { UpdateNotice } from './components/UpdateNotice'
 import './index.css'
 
-// El socio abre /permiso con el QR: no hay que instalarle la app ni avisarle de versiones nuevas.
-const isConsentPage = window.location.pathname === '/permiso'
+// Las páginas que se abren con un QR: no hay que instalar la app ni avisar de versiones nuevas.
+const isGuestPage = ['/permiso', '/empleado'].includes(window.location.pathname)
 
 wakeServer() // mientras el dueño escribe su contraseña, el servidor ya va arrancando
 
@@ -20,7 +20,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <App />
         <SlowServerNotice />
-        {!isConsentPage && <UpdateNotice />}
+        {!isGuestPage && <UpdateNotice />}
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

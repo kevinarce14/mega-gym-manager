@@ -53,6 +53,7 @@ Abrí `.env` y completá estos valores. Este archivo **no** se sube al repositor
 | `JWT_SECRET` | La clave que firma las sesiones. Generala con el comando de abajo |
 | `GOOGLE_CLIENT_ID` | Opcional: ID de cliente de Google, para entrar con Google |
 | `ADMIN_EMAIL` | Opcional: la cuenta de Google del administrador |
+| `ADMIN_NAME` | Opcional: cómo se lo muestra ("Cobró: César") |
 
 ```powershell
 $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)

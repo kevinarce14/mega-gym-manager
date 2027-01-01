@@ -63,6 +63,9 @@ class AuthServiceTest {
         var authenticated = UsernamePasswordAuthenticationToken.authenticated("admin", null,
                 List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
         when(authenticationManager.authenticate(any())).thenReturn(authenticated);
+        AppUser cesar = new AppUser("admin", "hash", Role.ADMIN);
+        cesar.rename("César");
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(cesar));
         when(tokenService.issue(authenticated)).thenReturn(new IssuedToken("jwt", Instant.EPOCH));
 
         var response = service.login(new LoginRequest(" Admin ", "clave-segura"));
@@ -70,6 +73,7 @@ class AuthServiceTest {
         assertThat(response.accessToken()).isEqualTo("jwt");
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.role()).isEqualTo(Role.ADMIN);
+        assertThat(response.name()).isEqualTo("César");
         verify(loginAttempts).checkNotBlocked("admin"); // el usuario se normaliza antes de contar
         verify(loginAttempts).loginSucceeded("admin");
     }
