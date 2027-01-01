@@ -37,6 +37,10 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      - key: ADMIN_EMAIL          # cuenta de Google del dueño
+        sync: false
+      - key: GOOGLE_CLIENT_ID     # ID de cliente de Google Cloud Console (no es secreto)
+        sync: false
       # --- Responsable de los datos (aparece en el aviso que aceptan los socios) ---
       - key: PRIVACY_OWNER_NAME
         sync: false
@@ -72,6 +76,11 @@ services:
           type: web
           name: mega-gym-api
           envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_GOOGLE_CLIENT_ID # el mismo ID de cliente de Google que usa el backend
+        fromService:
+          type: web
+          name: mega-gym-api
+          envVarKey: GOOGLE_CLIENT_ID
       - key: NODE_VERSION         # la misma que usa la CI
         value: "24"
       - key: SKIP_INSTALL_DEPS    # las dependencias las instala buildCommand (npm ci)

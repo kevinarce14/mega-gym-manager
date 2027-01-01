@@ -27,7 +27,7 @@ Problemas concretos:
 
 ## 3. Objetivo
 
-Una **aplicación web responsive e instalable en el celular (PWA)** que use solo el dueño. Tiene que permitirle:
+Una **aplicación web responsive e instalable en el celular (PWA)** que use el dueño y, con permisos limitados, sus empleados (planificado, sección 5.9). Tiene que permitirle:
 1. Registrar socios y buscarlos rápido.
 2. Registrar pagos y que el sistema calcule solo los vencimientos y las deudas.
 3. Ver de un vistazo quién está al día, por vencer, vencido o con deuda.
@@ -51,15 +51,15 @@ Una **aplicación web responsive e instalable en el celular (PWA)** que use solo
 ### Mejoras planificadas (después de la Etapa 5)
 - **Login con Google (lista blanca por email):** el usuario toca "Iniciar sesión con Google". El frontend obtiene un *ID token* de Google (Google Identity Services) y lo manda a `POST /api/auth/google`. El backend verifica el token (firma con las claves públicas de Google, `aud` = nuestro Client ID, emisor de Google, `email_verified`) y busca el email en `users`:
   - Si existe y está activo, entra con **su rol** (`ADMIN`; a futuro `EMPLOYEE`) y recibe el **mismo JWT propio** que el login con contraseña.
-  - Si no existe, responde 403 ("Tu cuenta de Google no está habilitada en MEGA GYM"). Tener cuenta de Google no alcanza: hay que estar registrado.
+  - Si no existe, responde 403 ("Tu cuenta de Google no está habilitada en MEGA GYM"). Tener cuenta de Google no alcanza: hay que estar registrado, o llegar con una invitación de César (sección 5.9).
   - El login con usuario y contraseña **se mantiene como respaldo** (si el dueño pierde acceso a Google, o para desarrollo).
   - Requiere un OAuth Client ID en Google Cloud Console (gratis), con los orígenes `http://localhost:5173` y el dominio del frontend en Render.
   - Se hace en una rama propia (`feature/login-google`) cuando exista la pantalla de login del frontend.
+- **Empleados con permisos limitados:** César los invita con un QR y entran con Google. Diseño en la sección 5.9. Necesita antes el login con Google.
 
 ### Fuera de la primera versión (a futuro)
 - Envío **automático** de recordatorios con la API oficial de WhatsApp Business (Meta Cloud API) y tareas programadas (`@Scheduled`).
 - Registro de asistencia.
-- Varios usuarios con roles (empleados).
 - Portal para que los socios vean su vencimiento.
 - Dominio propio.
 
@@ -147,6 +147,30 @@ Los umbrales (3 días, 2 meses) son configurables, pero los cambia Kevin (ver Co
 - Suma a la caja del mes y se ve aparte, en una línea: "Bebidas: 23 · $68.500". Al tocarla: cuánto de cada una y las ventas, que se pueden anular con motivo.
 - **No hay control de stock ni de ganancia**: lo que muestra la caja es lo cobrado.
 
+### 5.9 Empleados (planificado)
+- César tiene 2 empleados que cobran, y pueden cambiar o ser más. Cada uno usa **su propio celular** y entra **solo con Google**, sin contraseña.
+- **Los administra César**, no Kevin: tiene que poder quitar un acceso en el momento. Qué puede hacer cada rol se define en el código, y desde la app no se puede crear otro `ADMIN`.
+- **Alta con QR** (Configuración → Empleados):
+  1. César toca "Agregar empleado", escribe el nombre y aparece un QR **de un solo uso que vence a los 15 minutos** (misma idea que `consent_links`: se guarda solo el hash y el código va después del `#`).
+  2. El empleado lo escanea y entra con Google. Queda **pendiente**: todavía no puede ver nada.
+  3. César ve el nombre y el email, y toca **"Aprobar"** o "Rechazar".
+- **"Quitar acceso"** corta la sesión en el momento: en cada pedido el backend revisa que el usuario siga activo, sin esperar a que venza el JWT (15 h). El usuario no se borra, para conservar quién registró cada cosa.
+
+| Acción | `EMPLOYEE` | `ADMIN` |
+|---|---|---|
+| Registrar pagos, días sueltos y bebidas | Sí | Sí |
+| Buscar, registrar, editar y reactivar socios; permiso y foto | Sí | Sí |
+| Ver los contadores del panel, los precios vigentes y la lista de bebidas | Sí | Sí |
+| **Recordatorios por WhatsApp** (verlos y enviarlos) | No | Sí |
+| **Anular** pagos, días sueltos y bebidas | No | Sí |
+| **Dar de baja** socios | No | Sí |
+| Reportes, Configuración (precios, bebidas, plantillas) y empleados | No | Sí |
+
+- **Recordatorios solo para César:** con `wa.me` saldrían del WhatsApp personal del empleado, no del suyo.
+- **Anular es solo de César** (él está de acuerdo, igual que con las bajas): si no, alguien podría cobrar en efectivo, anular el pago y quedarse con la plata.
+- **Quién registró cada cosa:** cada pago, día suelto, venta de bebida y alta de socio guarda el usuario. César lo ve en la caja y en la ficha ("Cobró: Juan"). Los registros anteriores quedan sin usuario.
+- **Los permisos se controlan en el backend** (403), no solo ocultando botones. Regla segura: lo que no esté habilitado expresamente para `EMPLOYEE` es solo de `ADMIN`. Cubrirlo con tests por endpoint.
+
 ## 6. Arquitectura y tecnologías
 
 **Monorepo:**
@@ -206,10 +230,14 @@ mega-gym/
 - **settings** (una sola fila): nombre del gimnasio, umbrales (días "por vencer", meses para "inactivo", y desde y hasta cuándo se sugiere cada recordatorio) y plantillas de mensajes.
 - **users**: `id`, `username`, `password_hash` (BCrypt), `role`, `active` . Un solo admin, creado al iniciar desde variables de entorno.
   - Con el login con Google se agrega `email` (único, en minúsculas) y, opcionalmente, `google_sub` (el id fijo de la cuenta de Google). El email del admin vendría de `ADMIN_EMAIL`.
+  - Con los empleados (planificado, sección 5.9): rol `EMPLOYEE`, `display_name`, estado pendiente de aprobación, y `username` y `password_hash` opcionales (entran solo con Google).
+- **employee_invitations** (planificado; QR de alta): `id`, `employee_name`, `token_hash`, `expires_at` (15 min), `used_at`, `user_id`.
+- **Autoría** (planificado): `created_by` (FK a users, nullable) en `payments`, `day_passes`, `drink_sales` y `members`.
 
 ## 8. API REST (inicial)
 
 - `POST /api/auth/login` · `GET /api/auth/me` · `PUT /api/auth/password` · (planificado) `POST /api/auth/google`
+- (planificado, solo `ADMIN`) `GET /api/employees` · `POST /api/employees/invitations` (código del QR) · `POST /api/employees/{id}/approve` · `DELETE /api/employees/{id}` (rechazar o quitar acceso). El empleado usa la invitación al entrar con `POST /api/auth/google`.
 - `GET /api/members?search=&status=&incomplete=` · `POST /api/members` · `GET /api/members/{id}` · `PUT /api/members/{id}` · `DELETE /api/members/{id}` (baja lógica) · `POST /api/members/{id}/reactivate` · `PUT /api/members/{id}/photo` (multipart) · `GET /api/members/{id}/photo` · `DELETE /api/members/{id}/photo` · `GET/POST /api/members/{id}/photo-consents` · `POST /api/members/{id}/consent-links` (código del QR)
 - `GET /api/photo-notice` (aviso vigente)
 - **Sin login:** `GET/POST /api/public/consents/{token}` (el socio lee el aviso y responde desde su teléfono)
@@ -237,6 +265,8 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 7. **Reportes:** caja del mes, pagos pendientes, altas y bajas.
 8. **Configuración:** precios (de la cuota y por día), bebidas y plantillas de WhatsApp. Los umbrales y el cambio de contraseña no tienen botón, para que el dueño no los toque: los cambia Kevin en `/configuracion?ver=dias` y `/configuracion?ver=clave`.
 
+9. **Empleados** (planificado, dentro de Configuración): lista, "Agregar empleado" con el QR, pendientes de aprobar y "Quitar acceso". El empleado ve solo Inicio (sin recordatorios), Socios y los cobros.
+
 ### Identidad visual
 - Nombre: **MEGA GYM**. Logo: Kevin lo agrega en `frontend/public/`.
 - Colores: **negro** (principal, fondos y barras), **naranja** (acentos, botones y destacados), **blanco** (texto sobre negro y fondos de tarjetas).
@@ -252,6 +282,7 @@ Documentar todo en Swagger (`/swagger-ui.html`).
   - Si cambia el texto del aviso (`photo-notice/v1.txt`), crear un archivo nuevo y subir `PhotoConsent.NOTICE_VERSION`: lo ya aceptado queda con su versión. (Mientras ningún socio real haya aceptado, se corrige la v1.)
   - El aviso termina con el texto obligatorio de la Resolución AAIP 14/2018, art. 3: no resumirlo ni cambiarlo.
   - No anotar datos de salud (lesiones, enfermedades) en las notas: son datos sensibles.
+  - **Empleados:** ven DNI, teléfonos y fotos, así que se comprometen por escrito a no compartirlos. El aviso de la foto dice "Solo se accede con usuario y contraseña": al sumar Google, corregirlo (por ejemplo, "solo accede el personal autorizado, con su cuenta").
   - La base la inscribe el dueño en el registro de la AAIP (gratis, una sola vez).
   - Proteger el acceso: login obligatorio, contraseña con BCrypt, JWT con expiración, HTTPS en producción.
 - Secretos (contraseña de la base, clave JWT, credenciales de almacenamiento) **solo en variables de entorno**. Nunca en el repositorio. Incluir `.env.example`.
@@ -265,6 +296,8 @@ Documentar todo en Swagger (`/swagger-ui.html`).
 4. **Seguridad:** Spring Security + JWT, usuario admin desde variables de entorno.
 5. **Frontend base:** login, layout mobile con la identidad de MEGA GYM, socios (lista, búsqueda, ficha, formulario).
    - 5.1 **Login con Google** (rama aparte, ver "Mejoras planificadas" en la sección 4). Antes, confirmar con el dueño qué cuenta de Google usaría.
+   - 5.2 **Roles y autoría** (`feature/roles-empleados`): rol `EMPLOYEE`, permisos por endpoint, corte inmediato del acceso y quién registró cada cosa (sección 5.9).
+   - 5.3 **Invitación por QR** (`feature/invitar-empleados`): pantalla de empleados, QR y aprobación.
 6. **Frontend pagos:** registrar pago, historial y estados con colores.
    - 6.1 **Reactivar socios** (se hace primero; backend y frontend): endpoint de reactivación y botón "Reactivar" cuando el DNI es de un socio dado de baja (ver sección 5.1).
    - Después de un alta o una reactivación, llevar directo a "Registrar pago".
@@ -289,7 +322,8 @@ Ya resueltos: Mercado Pago cuesta lo mismo que la transferencia, la cuota de qui
 
 - **Cuándo un socio pasa a "Inactivo":** ¿a los 2 meses sin pagar o antes? (sección 5.4). Hoy: 2 meses (se cambia en `/configuracion?ver=dias`). El aviso de cuota vencida se deja de sugerir a los 10 días.
 - **Bebidas:** ¿anotaría cada venta? ¿Valen lo mismo con cualquier medio de pago? ¿Vende algo más (barritas, proteína)? Si es así, conviene pasar a "Productos" (sección 5.8).
-- **Login con Google:** ¿tiene cuenta de Google (Gmail)? ¿Cuál quiere usar para entrar? (sección 4, "Mejoras planificadas").
+- **Login con Google:** confirmar con qué cuenta va a entrar César (vuelve de vacaciones el 8/01/2027). El email va solo en `ADMIN_EMAIL`, nunca en el repositorio. Mientras tanto, en desarrollo se usa la cuenta de Kevin.
+- **Empleados:** ¿tienen cuenta de Google? (sección 5.9).
 - **Usuario y contraseña de respaldo:** qué usuario quiere (hoy `ADMIN_USERNAME`).
 
 ## Reglas de Desarrollo

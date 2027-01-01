@@ -56,6 +56,43 @@ class UserRepositoryTest {
     }
 
     @Test
+    void buscaPorCuentaDeGoogle() {
+        AppUser user = new AppUser("admin", "$2a$10$hash", Role.ADMIN);
+        user.changeEmail("Duenio@Example.com");
+        user.linkGoogleAccount("sub-1");
+        repository.saveAndFlush(user);
+
+        assertThat(repository.findByEmail("duenio@example.com")).contains(user);
+        assertThat(repository.findByGoogleSub("sub-1")).contains(user);
+    }
+
+    @Test
+    void variosUsuariosPuedenNoTenerEmail() {
+        repository.saveAndFlush(new AppUser("uno", "$2a$10$hash", Role.ADMIN));
+        repository.saveAndFlush(new AppUser("dos", "$2a$10$hash", Role.ADMIN));
+
+        assertThat(repository.count()).isEqualTo(2);
+    }
+
+    @Test
+    void elEmailEsUnico() {
+        AppUser first = new AppUser("uno", "$2a$10$hash", Role.ADMIN);
+        first.changeEmail("duenio@example.com");
+        repository.saveAndFlush(first);
+        AppUser second = new AppUser("dos", "$2a$10$hash", Role.ADMIN);
+        second.changeEmail("duenio@example.com");
+
+        assertThatThrownBy(() -> repository.saveAndFlush(second)).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void laBaseRechazaEmailsConMayusculas() {
+        assertThatThrownBy(() -> jdbc.update(
+                "INSERT INTO users (username, password_hash, role, email) VALUES ('admin', 'x', 'ADMIN', 'A@b.com')"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
     void laBaseRechazaRolesDesconocidos() {
         assertThatThrownBy(() -> jdbc.update(
                 "INSERT INTO users (username, password_hash, role) VALUES ('admin', 'x', 'ROOT')"))

@@ -65,6 +65,10 @@ megagym:
       username: ${ADMIN_USERNAME:}
       password: ${ADMIN_PASSWORD:}
       reset-password: ${ADMIN_RESET_PASSWORD:false}
+      email: ${ADMIN_EMAIL:}          # su cuenta de Google
+    # Inicio con Google (se lee en GoogleProperties). Vacío: apagado, se entra con usuario y contraseña.
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
     # Sesiones con JWT (se lee en JwtProperties). Sin JWT_SECRET la app no arranca.
     jwt:
       secret: ${JWT_SECRET:}

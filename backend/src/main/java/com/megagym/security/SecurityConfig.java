@@ -69,7 +69,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Las reglas se evalúan en orden: gana la primera que coincide.
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/google").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health", "/api/health/live").permitAll()
                         // El socio acepta el uso de su foto desde su teléfono: lo protege el código del enlace.
                         .requestMatchers("/api/public/**").permitAll()
