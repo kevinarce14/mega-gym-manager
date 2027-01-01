@@ -1,6 +1,7 @@
 package com.megagym.user;
 
 import java.time.Instant;
+import java.util.Locale;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -48,6 +49,14 @@ public class AppUser {
 
     private boolean active = true;
 
+    /** La cuenta de Google con la que puede entrar, en minúsculas. Null: solo con contraseña. */
+    @Column(length = 254, unique = true)
+    private String email;
+
+    /** El id fijo de esa cuenta ("sub"). Null hasta que entra con Google por primera vez. */
+    @Column(unique = true)
+    private String googleSub;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -64,6 +73,20 @@ public class AppUser {
 
     public void changePasswordHash(String newPasswordHash) {
         this.passwordHash = newPasswordHash;
+    }
+
+    /** Cambia la cuenta de Google habilitada. El id guardado era de la cuenta anterior: se borra. */
+    public void changeEmail(String newEmail) {
+        this.email = newEmail == null ? null : normalizeEmail(newEmail);
+        this.googleSub = null;
+    }
+
+    public void linkGoogleAccount(String googleSub) {
+        this.googleSub = googleSub;
+    }
+
+    public static String normalizeEmail(String email) {
+        return email.strip().toLowerCase(Locale.ROOT);
     }
 
     /** Los nombres de usuario no distinguen mayúsculas: "Kevin" y "kevin" son el mismo. */

@@ -37,8 +37,42 @@ class AuthControllerTest {
     @MockitoBean
     private AuthService authService;
 
+    @MockitoBean
+    private GoogleLoginService googleLoginService;
+
     private MvcTestResult login(String body) {
         return mvc.post().uri("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+    }
+
+    private MvcTestResult loginWithGoogle(String body) {
+        return mvc.post().uri("/api/auth/google").contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+    }
+
+    @Test
+    void sinCredencialDeGoogleDevuelve400() {
+        var result = loginWithGoogle("{}");
+
+        assertThat(result).hasStatus(400);
+        assertThat(result).bodyJson().extractingPath("$.errors.credential").isEqualTo("Falta la credencial de Google");
+        verifyNoInteractions(googleLoginService);
+    }
+
+    @Test
+    void unaCredencialDeGoogleInvalidaDevuelve401SinElMotivo() {
+        when(googleLoginService.login(any())).thenThrow(new InvalidGoogleTokenException("firma incorrecta"));
+
+        var result = loginWithGoogle("{ \"credential\": \"x\" }");
+
+        assertThat(result).hasStatus(401);
+        assertThat(result).bodyJson().extractingPath("$.detail")
+                .isEqualTo("No pudimos verificar tu cuenta de Google. Probá de nuevo.");
+    }
+
+    @Test
+    void siGoogleNoRespondeDevuelve503() {
+        when(googleLoginService.login(any())).thenThrow(new GoogleLoginUnavailableException("No responde."));
+
+        assertThat(loginWithGoogle("{ \"credential\": \"x\" }")).hasStatus(503);
     }
 
     @Test

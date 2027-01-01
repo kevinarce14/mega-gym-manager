@@ -1,6 +1,7 @@
 package com.megagym.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +10,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -26,6 +28,10 @@ class AuthApiTest {
 
     @Autowired
     private MockMvcTester mvc;
+
+    /** Simulado: un token real de Google no se puede generar en un test. Sus reglas: GoogleTokenVerifierTest. */
+    @MockitoBean
+    private GoogleTokenVerifier googleTokenVerifier;
 
     private MvcTestResult login(String username, String password) {
         return mvc.post().uri("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
@@ -45,6 +51,41 @@ class AuthApiTest {
         var me = mvc.get().uri("/api/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange();
         assertThat(me).bodyJson().extractingPath("$.username").isEqualTo("admin");
         assertThat(me).bodyJson().extractingPath("$.roles[0]").isEqualTo("ADMIN");
+    }
+
+    private MvcTestResult loginWithGoogle(String credential) {
+        return mvc.post().uri("/api/auth/google").contentType(MediaType.APPLICATION_JSON)
+                .content("{ \"credential\": \"%s\" }".formatted(credential))
+                .exchange();
+    }
+
+    @Test
+    void loginConGoogleYUsoDelToken() throws Exception {
+        when(googleTokenVerifier.verify("del-duenio")).thenReturn(new GoogleAccount("sub-1", "duenio@example.com"));
+
+        var login = loginWithGoogle("del-duenio");
+        assertThat(login).hasStatusOk();
+        String token = JsonPath.read(login.getResponse().getContentAsString(), "$.accessToken");
+
+        var me = mvc.get().uri("/api/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange();
+        assertThat(me).bodyJson().extractingPath("$.username").isEqualTo("admin");
+        assertThat(me).bodyJson().extractingPath("$.roles[0]").isEqualTo("ADMIN");
+
+        // El id de la cuenta quedó guardado: con otro id, el mismo email ya no alcanza.
+        when(googleTokenVerifier.verify("impostor")).thenReturn(new GoogleAccount("sub-2", "duenio@example.com"));
+        assertThat(loginWithGoogle("del-duenio")).hasStatusOk();
+        assertThat(loginWithGoogle("impostor")).hasStatus(403);
+    }
+
+    @Test
+    void unaCuentaDeGoogleNoRegistradaRecibe403() {
+        when(googleTokenVerifier.verify("de-otro")).thenReturn(new GoogleAccount("sub-9", "otro@example.com"));
+
+        var result = loginWithGoogle("de-otro");
+
+        assertThat(result).hasStatus(403);
+        assertThat(result).bodyJson().extractingPath("$.detail")
+                .isEqualTo("Tu cuenta de Google no está habilitada en MEGA GYM.");
     }
 
     @Test
