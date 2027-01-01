@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Fee, Payment } from '../api/fees'
+import { useIsAdmin } from '../auth/useIsAdmin'
 import { formatDate, formatMoney } from '../lib/format'
 import { useFees } from '../lib/useFees'
 import { ErrorMessage } from './ErrorMessage'
@@ -79,6 +80,7 @@ function FeeItem({ fee }: { fee: Fee }) {
 }
 
 function PaymentItem({ payment }: { payment: Payment }) {
+  const isAdmin = useIsAdmin()
   const description = `${formatDate(payment.paidAt)} · ${payment.paymentMethodLabel}`
   if (payment.voided) {
     return (
@@ -100,7 +102,7 @@ function PaymentItem({ payment }: { payment: Payment }) {
         <strong>{formatMoney(payment.amount)}</strong>
       </p>
       <RegisteredBy names={[payment.registeredBy]} />
-      <VoidPayment payment={payment} />
+      {isAdmin && <VoidPayment payment={payment} />}
     </li>
   )
 }

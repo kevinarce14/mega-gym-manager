@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
+import { AdminRoute } from './auth/AdminRoute'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { AppLayout } from './components/AppLayout'
 import { ConsentPage } from './pages/ConsentPage'
@@ -35,8 +36,10 @@ export default function App() {
           <Route path="pagos/nuevo" element={<PickMemberPage />} />
           <Route path="pagos/dia" element={<DayPassPage />} />
           <Route path="pagos/bebida" element={<DrinkPage />} />
-          <Route path="reportes" element={<ReportsPage />} />
-          <Route path="configuracion" element={<SettingsPage />} />
+          <Route element={<AdminRoute />}>
+            <Route path="reportes" element={<ReportsPage />} />
+            <Route path="configuracion" element={<SettingsPage />} />
+          </Route>
           <Route path="socios/:id" element={<MemberPage />} />
         </Route>
       </Route>

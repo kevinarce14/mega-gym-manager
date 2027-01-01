@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.megagym.common.exception.BusinessRuleException;
 import com.megagym.security.SecurityConfig;
+import com.megagym.user.Role;
 
 @WebMvcTest(AuthController.class)
 @Import(SecurityConfig.class)
@@ -83,7 +84,8 @@ class AuthControllerTest {
     @Test
     void loginCorrectoDevuelveElToken() {
         when(authService.login(any())).thenReturn(
-                new LoginResponse("token.jwt.firmado", "Bearer", Instant.parse("2026-12-24T09:00:00Z"), "admin"));
+                new LoginResponse("token.jwt.firmado", "Bearer", Instant.parse("2026-12-24T09:00:00Z"), "admin",
+                        Role.ADMIN));
 
         var result = login("""
                 { "username": "admin", "password": "clave-segura" }
@@ -91,6 +93,7 @@ class AuthControllerTest {
 
         assertThat(result).hasStatusOk();
         assertThat(result).bodyJson().extractingPath("$.accessToken").isEqualTo("token.jwt.firmado");
+        assertThat(result).bodyJson().extractingPath("$.role").isEqualTo("ADMIN");
         assertThat(result).bodyJson().extractingPath("$.tokenType").isEqualTo("Bearer");
         assertThat(result).bodyJson().extractingPath("$.expiresAt").isEqualTo("2026-12-24T09:00:00Z");
     }

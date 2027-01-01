@@ -69,6 +69,7 @@ class AuthServiceTest {
 
         assertThat(response.accessToken()).isEqualTo("jwt");
         assertThat(response.tokenType()).isEqualTo("Bearer");
+        assertThat(response.role()).isEqualTo(Role.ADMIN);
         verify(loginAttempts).checkNotBlocked("admin"); // el usuario se normaliza antes de contar
         verify(loginAttempts).loginSucceeded("admin");
     }

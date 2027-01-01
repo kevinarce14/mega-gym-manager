@@ -15,6 +15,7 @@ import com.megagym.common.exception.ResourceNotFoundException;
 import com.megagym.security.JwtTokenService;
 import com.megagym.security.JwtTokenService.IssuedToken;
 import com.megagym.user.AppUser;
+import com.megagym.user.Role;
 import com.megagym.user.UserRepository;
 
 @Service
@@ -59,7 +60,8 @@ public class AuthService {
         loginAttempts.loginSucceeded(username);
 
         IssuedToken token = tokenService.issue(authentication);
-        return new LoginResponse(token.value(), "Bearer", token.expiresAt(), authentication.getName());
+        return new LoginResponse(token.value(), "Bearer", token.expiresAt(), authentication.getName(),
+                Role.of(authentication));
     }
 
     /**

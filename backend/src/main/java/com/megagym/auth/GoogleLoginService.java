@@ -36,6 +36,6 @@ public class GoogleLoginService {
         var authentication = UsernamePasswordAuthenticationToken.authenticated(user.getUsername(), null,
                 AuthorityUtils.createAuthorityList(user.getRole().authority()));
         IssuedToken token = tokenService.issue(authentication);
-        return new LoginResponse(token.value(), "Bearer", token.expiresAt(), user.getUsername());
+        return new LoginResponse(token.value(), "Bearer", token.expiresAt(), user.getUsername(), user.getRole());
     }
 }
