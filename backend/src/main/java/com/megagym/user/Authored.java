@@ -28,6 +28,6 @@ public abstract class Authored {
 
     /** El nombre de quien lo registró; null si es anterior a que se guardara este dato. */
     public String registeredBy() {
-        return createdBy == null ? null : createdBy.getUsername();
+        return createdBy == null ? null : createdBy.getName();
     }
 }

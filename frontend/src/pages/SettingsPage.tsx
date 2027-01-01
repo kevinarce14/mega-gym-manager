@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import type { Settings } from '../api/settings'
 import { DrinkSettings } from '../components/DrinkSettings'
+import { EmployeeSettings } from '../components/EmployeeSettings'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { MessageSettings } from '../components/MessageSettings'
 import { PasswordSettings } from '../components/PasswordSettings'
@@ -15,6 +16,7 @@ const SECTIONS = [
   { key: 'precios', label: 'Precios' },
   { key: 'bebidas', label: 'Bebidas' },
   { key: 'mensajes', label: 'Mensajes' },
+  { key: 'empleados', label: 'Empleados' },
 ]
 
 /**
@@ -24,11 +26,13 @@ const SECTIONS = [
  */
 const HIDDEN_SECTIONS = ['dias', 'clave']
 
+/** En la demo online todos comparten el usuario y no hay Google: no se cambia la contraseña ni se invita a nadie. */
+const NOT_IN_DEMO = ['clave', 'empleados']
+
 export function SettingsPage() {
-  // En la demo online todos comparten el usuario, así que no se puede cambiar la contraseña.
-  const available = [...SECTIONS.map(({ key }) => key), ...HIDDEN_SECTIONS].filter(
-    (key) => !(isDemo() && key === 'clave'),
-  )
+  const isAvailable = (key: string) => !(isDemo() && NOT_IN_DEMO.includes(key))
+  const sections = SECTIONS.filter(({ key }) => isAvailable(key))
+  const available = [...sections.map(({ key }) => key), ...HIDDEN_SECTIONS.filter(isAvailable)]
   const [searchParams, setSearchParams] = useSearchParams()
   const selected = available.find((key) => key === searchParams.get('ver')) ?? 'precios'
 
@@ -37,7 +41,7 @@ export function SettingsPage() {
       <h1 className="text-2xl font-bold">Configuración</h1>
       <PillGroup
         label="Elegir sección"
-        items={SECTIONS}
+        items={sections}
         selected={selected}
         onSelect={(key) => setSearchParams({ ver: key }, { replace: true })}
       />
@@ -47,6 +51,7 @@ export function SettingsPage() {
         {selected === 'mensajes' && (
           <WithSettings>{(settings) => <MessageSettings settings={settings} />}</WithSettings>
         )}
+        {selected === 'empleados' && <EmployeeSettings />}
         {selected === 'dias' && (
           <WithSettings>{(settings) => <ThresholdSettings settings={settings} />}</WithSettings>
         )}

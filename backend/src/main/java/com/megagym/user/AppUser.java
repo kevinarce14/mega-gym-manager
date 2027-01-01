@@ -37,17 +37,26 @@ public class AppUser {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 50, unique = true)
+    /** El de un empleado es el email con el que se registró. */
+    @Column(nullable = false, length = 254, unique = true)
     private String username;
 
-    @Column(nullable = false, length = 100)
+    /** Null en los empleados: entran solo con Google. */
+    @Column(length = 100)
     private String passwordHash;
+
+    /** El nombre de la persona. Null: se muestra el usuario. */
+    @Column(length = 80)
+    private String displayName;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role;
 
     private boolean active = true;
+
+    /** Un empleado que usó la invitación y espera la aprobación del dueño. Mientras tanto, active es false. */
+    private boolean pending;
 
     /** La cuenta de Google con la que puede entrar, en minúsculas. Null: solo con contraseña. */
     @Column(length = 254, unique = true)
@@ -69,6 +78,45 @@ public class AppUser {
         this.username = normalizeUsername(username);
         this.passwordHash = passwordHash;
         this.role = role;
+    }
+
+    /** Alta con el QR: queda registrado, pero sin acceso hasta que el dueño lo apruebe. */
+    public static AppUser pendingEmployee(String name, String email, String googleSub) {
+        AppUser user = new AppUser(email, null, Role.EMPLOYEE);
+        user.changeEmail(email);
+        user.linkGoogleAccount(googleSub);
+        user.requestAccess(name);
+        return user;
+    }
+
+    /** Solo un empleado sin acceso, y con su misma cuenta: un email reutilizado por otra persona no alcanza. */
+    public boolean canBeInvitedWith(String googleSub) {
+        return role == Role.EMPLOYEE && !active && googleSub.equals(this.googleSub);
+    }
+
+    public void requestAccess(String name) {
+        this.displayName = name;
+        this.pending = true;
+        this.active = false;
+    }
+
+    public void approve() {
+        this.pending = false;
+        this.active = true;
+    }
+
+    public void revoke() {
+        this.pending = false;
+        this.active = false;
+    }
+
+    public void rename(String newDisplayName) {
+        this.displayName = newDisplayName;
+    }
+
+    /** Cómo se lo muestra en las pantallas: "Cobró: Juan Pérez". */
+    public String getName() {
+        return displayName != null ? displayName : username;
     }
 
     public void changePasswordHash(String newPasswordHash) {

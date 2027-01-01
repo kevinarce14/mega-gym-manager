@@ -28,8 +28,11 @@ public class GoogleAccountService {
     public AppUser findAllowedUser(GoogleAccount account) {
         AppUser user = repository.findByGoogleSub(account.sub())
                 .or(() -> repository.findByEmail(account.email()).filter(found -> found.getGoogleSub() == null))
-                .filter(AppUser::isActive)
-                .orElseThrow(GoogleAccountNotAllowedException::new);
+                .orElseThrow(GoogleAccountNotAllowedException::notRegistered);
+        if (!user.isActive()) {
+            throw user.isPending() ? GoogleAccountNotAllowedException.pending()
+                    : GoogleAccountNotAllowedException.notRegistered();
+        }
 
         if (user.getGoogleSub() == null) {
             user.linkGoogleAccount(account.sub());

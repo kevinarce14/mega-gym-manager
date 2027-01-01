@@ -7,6 +7,7 @@ import { DayPassPage } from './pages/DayPassPage'
 import { DrinkPage } from './pages/DrinkPage'
 import { EditMemberPage } from './pages/EditMemberPage'
 import { HomePage } from './pages/HomePage'
+import { InvitationPage } from './pages/InvitationPage'
 import { LoginPage } from './pages/LoginPage'
 import { MemberPage } from './pages/MemberPage'
 import { MembersPage } from './pages/MembersPage'
@@ -18,12 +19,13 @@ import { RegisterPaymentPage } from './pages/RegisterPaymentPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { SettingsPage } from './pages/SettingsPage'
 
-/** Mapa de pantallas. Todo lo que está dentro de ProtectedRoute pide sesión. /permiso la abre el socio con el QR. */
+/** Mapa de pantallas. Todo lo que está dentro de ProtectedRoute pide sesión. /permiso y /empleado se abren con un QR. */
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/permiso" element={<ConsentPage />} />
+      <Route path="/empleado" element={<InvitationPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />

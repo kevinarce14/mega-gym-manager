@@ -10,6 +10,8 @@ export type Session = {
   accessToken: string
   expiresAt: string
   username: string
+  /** "Juan Pérez", o el usuario si no tiene nombre cargado. Falta en las sesiones guardadas antes. */
+  name?: string
   /** Falta en las sesiones guardadas antes de que existieran los empleados. */
   role?: 'ADMIN' | 'EMPLOYEE'
 }

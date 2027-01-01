@@ -82,6 +82,7 @@ export function LoginPage() {
           <>
             <GoogleSignInButton
               onCredential={(credential) => loginMutation.mutate(() => loginWithGoogle(credential))}
+              failedMessage="No se pudo cargar el inicio con Google. Entrá con tu usuario y contraseña."
             />
             <p className="flex items-center gap-3 text-sm text-neutral-600 before:h-px before:flex-1 before:bg-neutral-300 after:h-px after:flex-1 after:bg-neutral-300">
               o con tu usuario

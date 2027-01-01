@@ -4,7 +4,7 @@ La fotografía es opcional: si preferís no autorizarla, podés inscribirte y en
 
 El responsable de tus datos es {responsable}, con domicilio en {domicilio}.
 
-La foto se guarda junto con tu nombre, DNI, teléfono, los demás datos de tu ficha y tus pagos, que se usan para administrar tu cuota y mandarte recordatorios. Solo se accede con usuario y contraseña. Los servidores están en Estados Unidos, un país que Argentina no incluye entre los que tienen protección de datos adecuada: al aceptar, también autorizás que se guarden ahí.
+La foto se guarda junto con tu nombre, DNI, teléfono, los demás datos de tu ficha y tus pagos, que se usan para administrar tu cuota y mandarte recordatorios. Solo accede el personal autorizado del gimnasio, con su cuenta. Los servidores están en Estados Unidos, un país que Argentina no incluye entre los que tienen protección de datos adecuada: al aceptar, también autorizás que se guarden ahí.
 
 La foto se conserva mientras seas socio. Si te das de baja o retirás tu permiso, la borramos. Puede quedar hasta 90 días más en las copias de seguridad, que están cifradas.
 

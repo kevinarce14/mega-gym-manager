@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.megagym.common.SecretToken;
 import com.megagym.common.exception.BusinessRuleException;
 import com.megagym.common.exception.ResourceNotFoundException;
 import com.megagym.settings.SettingsService;
@@ -48,9 +49,9 @@ public class ConsentLinkService {
         notice.text(); // si faltan los datos del responsable, avisa ahora y no cuando el socio abre el enlace
 
         repository.deleteByMemberId(memberId);
-        String token = ConsentToken.generate();
+        String token = SecretToken.generate();
         Instant expiresAt = clock.instant().plus(DURATION);
-        repository.save(new ConsentLink(memberId, ConsentToken.hash(token), minor, expiresAt));
+        repository.save(new ConsentLink(memberId, SecretToken.hash(token), minor, expiresAt));
         return new ConsentLinkResponse(token, minor, expiresAt);
     }
 
@@ -100,8 +101,8 @@ public class ConsentLinkService {
     /** Vencido, usado o inventado: el mismo mensaje, para no dar pistas a quien prueba códigos. */
     private ConsentLink usable(String token, Finder finder) {
         return Optional.of(token)
-                .filter(ConsentToken::isWellFormed)
-                .flatMap(valid -> finder.find(ConsentToken.hash(valid)))
+                .filter(SecretToken::isWellFormed)
+                .flatMap(valid -> finder.find(SecretToken.hash(valid)))
                 .filter(link -> link.isUsable(clock.instant()))
                 .orElseThrow(ConsentLinkService::notUsable);
     }

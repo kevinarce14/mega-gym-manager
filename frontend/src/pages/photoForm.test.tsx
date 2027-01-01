@@ -110,7 +110,7 @@ async function registerMember() {
   document.documentElement.scrollTop = 500
   await userEvent.click(screen.getByRole('button', { name: 'Registrar socio' }))
   await screen.findByRole('heading', { name: 'Foto del socio' })
-  expect(document.documentElement.scrollTop).toBe(0)
+  await waitFor(() => expect(document.documentElement.scrollTop).toBe(0))
   expect(screen.queryByLabelText('Sacar foto')).toBeNull() // sin permiso no se puede
 }
 
