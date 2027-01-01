@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Navigate, useLocation, type Location } from 'react-router'
 import { z } from 'zod'
-import { login } from '../api/auth'
-import { saveSession } from '../auth/session'
+import { login, loginWithGoogle } from '../api/auth'
+import { saveSession, type Session } from '../auth/session'
 import { useSession } from '../auth/useSession'
 import { Button } from '../components/Button'
+import { GoogleSignInButton } from '../components/GoogleSignInButton'
 import { TextField } from '../components/TextField'
 import { DEMO_CREDENTIALS, isDemo } from '../lib/demo'
+import { googleClientId } from '../lib/googleSignIn'
 
 // Mismas reglas que LoginRequest en el backend.
 const loginSchema = z.object({
@@ -40,7 +42,11 @@ export function LoginPage() {
     defaultValues: demo ? DEMO_CREDENTIALS : { username: '', password: '' },
   })
 
-  const loginMutation = useMutation({ mutationFn: login, onSuccess: saveSession })
+  // Una sola mutación para las dos formas de entrar: así comparten la espera y el mensaje de error.
+  const loginMutation = useMutation({
+    mutationFn: (request: () => Promise<Session>) => request(),
+    onSuccess: saveSession,
+  })
 
   // Al guardar la sesión el componente se vuelve a dibujar y entra acá: va a donde quería ir.
   if (session) {
@@ -57,7 +63,7 @@ export function LoginPage() {
 
       <form
         noValidate
-        onSubmit={handleSubmit((credentials) => loginMutation.mutate(credentials))}
+        onSubmit={handleSubmit((credentials) => loginMutation.mutate(() => login(credentials)))}
         className="space-y-4 rounded-2xl bg-white p-5 text-neutral-900 shadow-lg"
       >
         {demo && <DemoIntro />}
@@ -70,6 +76,17 @@ export function LoginPage() {
           <p role="alert" className="rounded-xl bg-red-100 p-3 text-red-800">
             {loginMutation.error.message}
           </p>
+        )}
+
+        {!demo && googleClientId() && (
+          <>
+            <GoogleSignInButton
+              onCredential={(credential) => loginMutation.mutate(() => loginWithGoogle(credential))}
+            />
+            <p className="flex items-center gap-3 text-sm text-neutral-600 before:h-px before:flex-1 before:bg-neutral-300 after:h-px after:flex-1 after:bg-neutral-300">
+              o con tu usuario
+            </p>
+          </>
         )}
 
         <TextField

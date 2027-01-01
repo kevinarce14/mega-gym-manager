@@ -210,7 +210,7 @@ Las del backend están listadas en `render.yaml` y se cargan en Render → **Env
 - **`GOOGLE_CLIENT_ID`** y **`ADMIN_EMAIL`** habilitan el inicio con Google. El administrador entra solo con la cuenta de `ADMIN_EMAIL`: para cambiarla, editá la variable y reiniciá. Si falta alguna, se entra con usuario y contraseña.
 - **`ADMIN_PASSWORD`** solo se usa la primera vez. Después, la contraseña se cambia en `/configuracion?ver=clave`, y los días y estados en `/configuracion?ver=dias`. No tienen botón en la app, para que el dueño no los modifique sin querer.
 
-El frontend usa **`VITE_API_URL`**, la dirección del backend. Render la completa sola. Si cambia, hay que volver a publicar.
+El frontend usa **`VITE_API_URL`**, la dirección del backend. Render la completa sola. Si cambia, hay que volver a publicar. Lo mismo pasa con **`VITE_GOOGLE_CLIENT_ID`**, que Render copia de `GOOGLE_CLIENT_ID`. La dirección de las pantallas tiene que figurar en los "Orígenes autorizados de JavaScript" de Google Cloud Console.
 
 ### Instalar la app en el celular
 

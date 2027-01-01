@@ -8,6 +8,13 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig(({ mode }) => {
   // La demo se instala con otro nombre, para no confundirla con la app real en el mismo celular.
   const isDemo = loadEnv(mode, process.cwd()).VITE_DEMO === 'true'
+
+  // El ID de cliente de Google se escribe una sola vez, en el .env de la raíz (el que lee el backend).
+  // En los tests no se lee, para que den lo mismo en cualquier computadora.
+  if (mode !== 'test' && !process.env.VITE_GOOGLE_CLIENT_ID) {
+    process.env.VITE_GOOGLE_CLIENT_ID = loadEnv(mode, '..', 'GOOGLE_CLIENT_ID').GOOGLE_CLIENT_ID ?? ''
+  }
+
   const appName = isDemo ? 'MEGA GYM DEMO' : 'MEGA GYM'
 
   return {

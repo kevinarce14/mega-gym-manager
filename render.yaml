@@ -76,6 +76,11 @@ services:
           type: web
           name: mega-gym-api
           envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_GOOGLE_CLIENT_ID # el mismo ID de cliente de Google que usa el backend
+        fromService:
+          type: web
+          name: mega-gym-api
+          envVarKey: GOOGLE_CLIENT_ID
       - key: NODE_VERSION         # la misma que usa la CI
         value: "24"
       - key: SKIP_INSTALL_DEPS    # las dependencias las instala buildCommand (npm ci)
