@@ -19,7 +19,7 @@ import com.megagym.TestcontainersConfiguration;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
-@WithMockUser // las requests llegan como un usuario logueado (sin pasar por el JWT)
+@WithMockUser(roles = "ADMIN") // las requests llegan como un usuario logueado (sin pasar por el JWT)
 class FeeApiTest {
 
     @Autowired

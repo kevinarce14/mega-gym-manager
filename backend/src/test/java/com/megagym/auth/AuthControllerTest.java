@@ -19,6 +19,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -33,6 +34,10 @@ class AuthControllerTest {
 
     @Autowired
     private MockMvcTester mvc;
+
+    /** Lo pide SecurityConfig para revisar que el usuario del token siga activo. */
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @MockitoBean
     private AuthService authService;
@@ -159,7 +164,7 @@ class AuthControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin")
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void cambiarLaContraseniaDevuelve204() {
         var result = changePassword("""
                 { "currentPassword": "clave-vieja", "newPassword": "clave-nueva" }
@@ -170,7 +175,7 @@ class AuthControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin")
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void laContraseniaActualIncorrectaDevuelve400() {
         doThrow(new BusinessRuleException("La contraseña actual no es correcta."))
                 .when(authService).changePassword(eq("admin"), any());
@@ -184,7 +189,7 @@ class AuthControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin")
+    @WithMockUser(username = "admin", roles = "ADMIN")
     void unaContraseniaNuevaCortaDevuelve400() {
         var result = changePassword("""
                 { "currentPassword": "clave-vieja", "newPassword": "corta" }

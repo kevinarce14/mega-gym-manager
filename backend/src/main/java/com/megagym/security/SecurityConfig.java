@@ -13,6 +13,7 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -21,13 +22,13 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.servlet.HandlerExceptionResolver;
+
+import com.megagym.user.Role;
 
 /**
  * Configuración de Spring Security.
@@ -40,7 +41,8 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * Esquema de la API:
  * 1. POST /api/auth/login con usuario y contraseña -> devuelve un JWT.
  * 2. El frontend manda ese JWT en cada request: header "Authorization: Bearer <token>".
- * 3. El filtro del Resource Server valida firma, emisor y vencimiento, y deja pasar (o responde 401).
+ * 3. El filtro del Resource Server valida firma, emisor y vencimiento, y que el usuario siga activo (si no, 401).
+ * 4. Según el rol del usuario se decide si puede usar ese endpoint (si no, 403).
  *
  * @EnableConfigurationProperties registra JwtProperties y CorsProperties junto con esta clase. Así, los tests que
  * importan solo SecurityConfig (los @WebMvcTest) también tienen la configuración del JWT.
@@ -52,8 +54,28 @@ public class SecurityConfig {
     /** Rutas que se usan sin iniciar sesión. Todo lo demás requiere un JWT válido. */
     private static final String[] PUBLIC_DOCS = { "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**" };
 
+    private static final String[] ANY_ROLE = { Role.ADMIN.name(), Role.EMPLOYEE.name() };
+
+    // Cada * vale por un solo tramo de la ruta: "/api/members/*" incluye /api/members/7, pero no
+    // /api/members/7/reminders.
+    private static final String[] EMPLOYEE_GET = {
+            "/api/auth/me", "/api/dashboard",
+            "/api/members", "/api/members/*", "/api/members/*/photo", "/api/members/*/photo-consents",
+            "/api/photo-notice",
+            "/api/members/*/fees", "/api/members/*/fees/preview",
+            "/api/prices", "/api/day-passes/price", "/api/drinks" };
+
+    private static final String[] EMPLOYEE_POST = {
+            "/api/members", "/api/members/*/reactivate",
+            "/api/members/*/photo-consents", "/api/members/*/consent-links",
+            "/api/members/*/fees", "/api/fees/*/payments",
+            "/api/day-passes", "/api/drink-sales" };
+
+    private static final String[] EMPLOYEE_PUT = { "/api/members/*", "/api/members/*/photo" };
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
+            UserDetailsService userDetailsService,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
         var errorHandler = new ProblemDetailSecurityHandler(exceptionResolver);
 
@@ -77,10 +99,17 @@ public class SecurityConfig {
                         // /error: adonde Spring redirige internamente los errores; si no fuera público,
                         // un error cualquiera terminaría convertido en un 401.
                         .requestMatchers("/error").permitAll()
-                        .anyRequest().authenticated())
+                        // Lo que también pueden hacer los empleados (sección 5.9 de CLAUDE.md).
+                        .requestMatchers(HttpMethod.GET, EMPLOYEE_GET).hasAnyRole(ANY_ROLE)
+                        .requestMatchers(HttpMethod.POST, EMPLOYEE_POST).hasAnyRole(ANY_ROLE)
+                        .requestMatchers(HttpMethod.PUT, EMPLOYEE_PUT).hasAnyRole(ANY_ROLE)
+                        .requestMatchers(HttpMethod.DELETE, "/api/members/*/photo").hasAnyRole(ANY_ROLE)
+                        // Todo lo demás es del dueño. Si se agrega un endpoint y nadie piensa en los
+                        // permisos, queda cerrado para los empleados en lugar de abierto.
+                        .anyRequest().hasRole(Role.ADMIN.name()))
                 // Activa el filtro que lee "Authorization: Bearer ..." y valida el JWT con el JwtDecoder.
                 .oauth2ResourceServer(resourceServer -> resourceServer
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(new ActiveUserConverter(userDetailsService)))
                         .authenticationEntryPoint(errorHandler))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(errorHandler)
@@ -149,19 +178,5 @@ public class SecurityConfig {
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
         return source;
-    }
-
-    /**
-     * Convierte el claim "roles": ["ADMIN"] del token en la authority ROLE_ADMIN de Spring Security.
-     * Sin esto, Spring buscaría los permisos en el claim "scope", que es el estándar de OAuth2.
-     */
-    private static JwtAuthenticationConverter jwtAuthenticationConverter() {
-        var authorities = new JwtGrantedAuthoritiesConverter();
-        authorities.setAuthoritiesClaimName(JwtTokenService.ROLES_CLAIM);
-        authorities.setAuthorityPrefix("ROLE_");
-
-        var converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(authorities);
-        return converter;
     }
 }

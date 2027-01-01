@@ -18,7 +18,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 @AutoConfigureMockMvc
 @ActiveProfiles("demo")
 @Import(DemoDataLoaderTest.DemoTestConfiguration.class)
-@WithMockUser(username = "demo")
+@WithMockUser(username = "demo", roles = "ADMIN")
 class DemoRestrictionsTest {
 
     @Autowired
