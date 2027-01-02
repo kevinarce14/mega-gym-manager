@@ -19,12 +19,15 @@ mega-gym-manager/
 ├── backend/             → API REST (Spring Boot)
 ├── frontend/            → Aplicación web (React + Vite)
 ├── backup/              → Plantilla de la copia de seguridad semanal
+├── docs/arquitectura/   → Diagramas de la aplicación
 ├── docker-compose.yml   → PostgreSQL local
 ├── render.yaml          → Configuración del backend en Render
 ├── render-demo.yaml     → Lo mismo, para la demo online
 ├── .env.example         → Variables de entorno (plantilla)
 └── CLAUDE.md            → Contexto y reglas del proyecto
 ```
+
+Los diagramas (casos de uso, entidad-relación, secuencia, despliegue y otros) están en [`docs/arquitectura`](docs/arquitectura/README.md).
 
 ## Requisitos (Windows)
 
