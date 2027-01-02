@@ -331,6 +331,7 @@ Ya resueltos: Mercado Pago cuesta lo mismo que la transferencia, la cuota de qui
 ## Reglas de Desarrollo
 - **Iteraciones GitFlow**: No modificar todo el proyecto de golpe. Avanzar por módulos/features aisladas según la rama de Git activa.
 - **Idioma**: Responder y comentar en español.
+- **Documentación siempre al día**: todo cambio actualiza, en el mismo commit, los documentos que afecta: los diagramas de `docs/arquitectura/`, el `README.md` y este archivo. Guía: migración → `03-entidad-relacion.md`; permiso o función nueva → `02-casos-de-uso.md`; servicio, módulo o clase → `04-componentes-y-clases.md`; flujo → `05-secuencia.md`; estado → `06-estados.md`; infraestructura → `01-contexto-y-contenedores.md` y `07-despliegue.md`; CI o backup → `08-ci-cd.md`; pantalla o ruta → `09-navegacion.md`. Al terminar, decir qué documentos se actualizaron, o que ninguno lo necesitaba.
 - **Commits en español**: Todos los mensajes y descripciones de commits deben redactarse en español.
 - **Gestión de Git/GitFlow manual**: No ejecutar `git push`, `git merge` ni cerrar ramas (`git flow ... finish`) por consola. La gestión de ramas, la subida al remoto y los merges los realiza el usuario manualmente con **GitKraken**. Claude solo puede hacer commits locales en la rama activa cuando se le pida.
 - Al realizar commits locales, utilizá siempre la identidad de Git configurada en el sistema (mi usuario e email) para que los commits figuren a mi nombre. No agregar líneas `Co-Authored-By` ni ninguna atribución a Claude en commits o PRs.
